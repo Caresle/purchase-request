@@ -9,19 +9,23 @@ export type ApiErrorCode =
   | 'comment_required'
   | 'network'
 
-/** The one error shape components deal with, whatever the transport. */
+/**
+ * The one error shape components deal with, whatever the transport. `key` and `params` let the UI
+ * show the message in the user's language; `message` stays in English for logs.
+ */
 export class ApiError extends Error {
   readonly status: number
   readonly code: ApiErrorCode
-  constructor(status: number, code: ApiErrorCode, message: string) {
+  readonly key?: string
+  readonly params?: Record<string, string>
+  constructor(status: number, code: ApiErrorCode, message: string, key?: string, params?: Record<string, string>) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
+    this.key = key
+    this.params = params
   }
 }
 
 export const isApiError = (e: unknown): e is ApiError => e instanceof ApiError
-
-export const errorMessage = (e: unknown) =>
-  e instanceof Error ? e.message : 'Something went wrong. Please try again.'

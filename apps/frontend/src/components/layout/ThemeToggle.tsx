@@ -1,27 +1,26 @@
 import { Monitor, Moon, Sun } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { IconButton } from '@/components/common/IconButton'
 import { NEXT_THEME, useThemeStore, type ThemeMode } from '@/stores/theme'
 
-const META: Record<ThemeMode, { icon: typeof Sun; label: string }> = {
-  system: { icon: Monitor, label: 'Theme: system' },
-  light: { icon: Sun, label: 'Theme: light' },
-  dark: { icon: Moon, label: 'Theme: dark' },
-}
+const ICON: Record<ThemeMode, typeof Sun> = { system: Monitor, light: Sun, dark: Moon }
 
 export function ThemeToggle({ variant = 'ghost', side = 'bottom' }: { variant?: 'ghost' | 'outline'; side?: 'bottom' | 'left' }) {
+  const { t } = useTranslation()
   const mode = useThemeStore((s) => s.mode)
   const cycle = useThemeStore((s) => s.cycle)
-  const { icon: Icon, label } = META[mode]
+  const Icon = ICON[mode]
+  const next = NEXT_THEME[mode]
   return (
     <IconButton
       variant={variant}
       side={side}
-      label={`${label} (click for ${NEXT_THEME[mode]})`}
+      label={t('theme.next', { current: t(`theme.${mode}`), next: t(`theme.names.${next}`) })}
       icon={<Icon />}
       onClick={() => {
         cycle()
-        toast(META[NEXT_THEME[mode]].label)
+        toast(t(`theme.${next}`))
       }}
     />
   )

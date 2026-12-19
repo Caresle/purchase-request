@@ -12,4 +12,4 @@ export const api: ApiClient =
       )
 
 export type { ApiClient } from './client'
-export { ApiError, errorMessage, isApiError } from './errors'
+export { ApiError, isApiError } from './errors'

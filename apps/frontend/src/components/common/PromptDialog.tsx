@@ -1,4 +1,5 @@
 import { useId, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -33,6 +34,7 @@ export function PromptDialog({ config, pending, onConfirm, onCancel }: Props) {
 }
 
 function PromptForm({ config, pending, onConfirm, onCancel }: Props & { config: PromptConfig }) {
+  const { t } = useTranslation()
   const id = useId()
   const [value, setValue] = useState('')
   const [error, setError] = useState(false)
@@ -65,13 +67,13 @@ function PromptForm({ config, pending, onConfirm, onCancel }: Props & { config: 
         />
         {error && (
           <p id={`${id}-err`} className="text-[13px] text-bad-foreground">
-            This field is required.
+            {t('common.required')}
           </p>
         )}
       </div>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onCancel}>
-          Cancel
+          {t('common.cancel')}
         </Button>
         <Button type="submit" variant={config.destructive ? 'destructive' : 'default'} disabled={pending}>
           {config.confirmText}

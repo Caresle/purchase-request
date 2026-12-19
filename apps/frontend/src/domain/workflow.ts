@@ -1,5 +1,6 @@
 import type {
   HistoryEntry,
+  HistoryEvent,
   PurchaseOrder,
   PurchaseRequest,
   RequestAction,
@@ -14,24 +15,18 @@ export interface WorkflowContext {
   now?: () => Date
 }
 
+/** A broken workflow rule. `key` is a translation key; the message is English, for logs. */
 export class WorkflowError extends Error {
   readonly code: 'forbidden' | 'comment_required' | 'invalid'
-  constructor(code: WorkflowError['code'], message: string) {
+  readonly key: string
+  readonly params?: Record<string, string>
+  constructor(code: WorkflowError['code'], message: string, key: string, params?: Record<string, string>) {
     super(message)
     this.name = 'WorkflowError'
     this.code = code
+    this.key = key
+    this.params = params
   }
-}
-
-export const STATUS_LABEL: Record<RequestStatus, string> = {
-  draft: 'Draft',
-  submitted: 'Waiting for manager',
-  director: 'Waiting for director',
-  hold: 'On hold',
-  approved: 'Approved · sending to ERP',
-  sent: 'Sent to ERP',
-  rejected: 'Rejected',
-  failed: 'ERP sync failed',
 }
 
 /** Actions that open a dialog and need a non-empty comment. */
@@ -74,7 +69,9 @@ export function availableActions(r: PurchaseRequest, actor: Actor): RequestActio
 
 export function assertAllowed(r: PurchaseRequest, action: RequestAction, actor: Actor) {
   if (!availableActions(r, actor).includes(action)) {
-    throw new WorkflowError('forbidden', `You can't ${action} ${r.id} in its current state.`)
+    throw new WorkflowError('forbidden', `You can't ${action} ${r.id} in its current state.`, 'errors.actionNotAllowed', {
+      id: r.id,
+    })
   }
 }
 
@@ -103,13 +100,20 @@ export function matchesFilter(r: Pick<PurchaseRequest, 'status'>, f: StatusFilte
 
 export const lastActivity = (r: PurchaseRequest) => r.history.at(-1)?.at ?? ''
 
-function entry(actor: Actor | null, action: string, note: string, ctx: WorkflowContext): HistoryEntry {
+export function entry(
+  actor: Actor | null,
+  event: HistoryEvent,
+  note: string,
+  ctx: WorkflowContext,
+  params?: Record<string, string>,
+): HistoryEntry {
   return {
     at: (ctx.now?.() ?? new Date()).toISOString(),
     actorId: actor?.user.id ?? null,
     actorName: actor?.user.name ?? 'System',
-    action,
+    event,
     note,
+    ...(params ? { params } : {}),
   }
 }
 
@@ -134,30 +138,30 @@ export function transition(
   assertAllowed(r, action, actor)
   const note = comment.trim()
   if (COMMENT_REQUIRED.has(action) && !note) {
-    throw new WorkflowError('comment_required', 'A comment is required.')
+    throw new WorkflowError('comment_required', 'A comment is required.', 'errors.commentRequired')
   }
-  const log = (a: string, n = note) => [...r.history, entry(actor, a, n, ctx)]
+  const log = (a: HistoryEvent, n = note) => [...r.history, entry(actor, a, n, ctx)]
 
   switch (action) {
     case 'submit':
-      return { request: { ...r, status: 'submitted', history: log('Submitted for approval') }, sendToErp: false }
+      return { request: { ...r, status: 'submitted', history: log('submitted') }, sendToErp: false }
     case 'approve': {
       if (r.status === 'submitted' && needsDirector(r, ctx.approvalLimit)) {
         return {
           request: {
             ...r,
             status: 'director',
-            history: log('Approved (manager)', 'Over the limit, needs director approval.'),
+            history: log('escalated', ''),
           },
           sendToErp: false,
         }
       }
-      const label = r.status === 'director' ? 'Approved (director)' : 'Approved (manager)'
-      return { request: { ...r, status: 'approved', history: log(label, '') }, sendToErp: true }
+      const event = r.status === 'director' ? 'approved_director' : 'approved_manager'
+      return { request: { ...r, status: 'approved', history: log(event, '') }, sendToErp: true }
     }
     case 'hold':
       return {
-        request: { ...r, stage: r.status as 'submitted' | 'director', status: 'hold', history: log('Put on hold') },
+        request: { ...r, stage: r.status as 'submitted' | 'director', status: 'hold', history: log('held') },
         sendToErp: false,
       }
     case 'reject':
@@ -166,20 +170,20 @@ export function transition(
           ...r,
           stage: r.status === 'hold' ? r.stage : (r.status as 'submitted' | 'director'),
           status: 'rejected',
-          history: log('Rejected'),
+          history: log('rejected'),
         },
         sendToErp: false,
       }
     case 'answer':
       return {
-        request: { ...r, status: r.stage ?? 'submitted', history: log('Answered and sent back') },
+        request: { ...r, status: r.stage ?? 'submitted', history: log('answered') },
         sendToErp: false,
       }
     case 'resume':
-      return { request: { ...r, status: r.stage ?? 'submitted', history: log('Resumed review', '') }, sendToErp: false }
+      return { request: { ...r, status: r.stage ?? 'submitted', history: log('resumed', '') }, sendToErp: false }
     case 'retry':
       return {
-        request: { ...r, status: 'approved', erpError: null, history: log('Retried ERP sync', '') },
+        request: { ...r, status: 'approved', erpError: null, history: log('retried', '') },
         sendToErp: true,
       }
   }
@@ -188,7 +192,7 @@ export function transition(
 /** Records the ERP outcome for a request in "approved". */
 export function completeErp(
   r: PurchaseRequest,
-  outcome: { ok: true; order: PurchaseOrder } | { ok: false; error: string; note: string },
+  outcome: { ok: true; order: PurchaseOrder } | { ok: false; error: string; reason: string },
   ctx: WorkflowContext,
 ): PurchaseRequest {
   if (r.status !== 'approved') return r
@@ -198,30 +202,33 @@ export function completeErp(
       status: 'sent',
       poNumber: outcome.order.number,
       erpError: null,
-      history: [...r.history, entry(null, 'Purchase order created in Mock ERP', outcome.order.number, ctx)],
+      history: [...r.history, entry(null, 'po_created', outcome.order.number, ctx)],
     }
   }
   return {
     ...r,
     status: 'failed',
     erpError: outcome.error,
-    history: [...r.history, entry(null, 'ERP sync failed', outcome.note, ctx)],
+    history: [...r.history, entry(null, 'erp_failed', '', ctx, { reason: outcome.reason })],
   }
 }
 
 // ---- Progress steps ---------------------------------------------------------
 
 export type StepState = 'done' | 'current' | 'hold' | 'error' | 'todo'
+export type StepId = 'draft' | 'submitted' | 'manager' | 'director' | 'erp'
+/** Why the current step is marked: the UI turns it into "now", "on hold", "rejected" or "failed". */
+export type StepNote = 'current' | 'hold' | 'rejected' | 'failed' | null
 export interface Step {
-  label: string
+  id: StepId
   state: StepState
-  note: string
+  note: StepNote
 }
 
 export function progressSteps(r: PurchaseRequest, approvalLimit: number): Step[] {
   const big = needsDirector(r, approvalLimit)
-  const labels = ['Draft', 'Submitted', 'Manager approval', ...(big ? ['Director approval'] : []), 'Purchase order in ERP']
-  const erp = labels.length - 1
+  const ids: StepId[] = ['draft', 'submitted', 'manager', ...(big ? (['director'] as const) : []), 'erp']
+  const erp = ids.length - 1
   const stageIndex = (s: string | null) => (s === 'director' ? 3 : 2)
 
   let cur = 0
@@ -236,11 +243,10 @@ export function progressSteps(r: PurchaseRequest, approvalLimit: number): Step[]
     case 'failed': cur = erp; mode = 'error'; break
     case 'sent': cur = erp + 1; break
   }
-  return labels.map((label, i) => {
-    if (i < cur) return { label, state: 'done', note: '' }
-    if (i > cur) return { label, state: 'todo', note: '' }
-    const note =
-      mode === 'hold' ? 'on hold' : mode === 'error' ? (r.status === 'failed' ? 'failed' : 'rejected') : 'now'
-    return { label, state: mode, note }
+  return ids.map((id, i) => {
+    if (i < cur) return { id, state: 'done', note: null }
+    if (i > cur) return { id, state: 'todo', note: null }
+    const note: StepNote = mode === 'hold' ? 'hold' : mode === 'error' ? (r.status === 'failed' ? 'failed' : 'rejected') : 'current'
+    return { id, state: mode, note }
   })
 }

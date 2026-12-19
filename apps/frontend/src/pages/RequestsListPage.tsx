@@ -1,4 +1,5 @@
 import { Plus, Search } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import type { PerPage, StatusFilter } from '@/api/types'
 import { EmptyState, PageTitle, QueryState } from '@/components/common/Panel'
@@ -11,19 +12,12 @@ import { can } from '@/domain/permissions'
 import { useActor } from '@/hooks/useActor'
 import { useRequests } from '@/hooks/useApi'
 
-const FILTERS: { value: StatusFilter; label: string }[] = [
-  { value: 'all', label: 'All statuses' },
-  { value: 'draft', label: 'Draft' },
-  { value: 'wait', label: 'Waiting for approval' },
-  { value: 'hold', label: 'On hold' },
-  { value: 'rejected', label: 'Rejected' },
-  { value: 'sent', label: 'Sent to ERP' },
-  { value: 'failed', label: 'ERP sync failed' },
-]
-const isFilter = (v: string | null): v is StatusFilter => FILTERS.some((f) => f.value === v)
+const FILTERS: StatusFilter[] = ['all', 'draft', 'wait', 'hold', 'rejected', 'sent', 'failed']
+const isFilter = (v: string | null): v is StatusFilter => FILTERS.includes(v as StatusFilter)
 const isPerPage = (n: number): n is PerPage => n === 5 || n === 10 || n === 20
 
 export function RequestsListPage() {
+  const { t } = useTranslation()
   const actor = useActor()!
   const [params, setParams] = useSearchParams()
   const search = params.get('q') ?? ''
@@ -50,12 +44,12 @@ export function RequestsListPage() {
   return (
     <>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <PageTitle>{viewAll ? 'All requests' : 'My requests'}</PageTitle>
+        <PageTitle>{t(viewAll ? 'nav.allRequests' : 'nav.myRequests')}</PageTitle>
         {can(actor, 'create_request') && (
           <Button asChild>
             <Link to="/requests/new">
               <Plus />
-              New request
+              {t('nav.newRequest')}
             </Link>
           </Button>
         )}
@@ -66,21 +60,21 @@ export function RequestsListPage() {
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
           <Input
             className="pl-9"
-            placeholder="Search by ID, title, vendor or requester"
-            aria-label="Search requests"
+            placeholder={t('list.search')}
+            aria-label={t('list.searchLabel')}
             value={search}
             onChange={(e) => update({ q: e.target.value })}
           />
         </div>
         <Select value={status} onValueChange={(v) => update({ status: v })}>
-          <SelectTrigger className="w-full sm:w-[240px]" aria-label="Filter by status">
+          <SelectTrigger className="w-full sm:w-[240px]" aria-label={t('list.filterLabel')}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {FILTERS.map((f) => (
-              <SelectItem key={f.value} value={f.value}>
-                {f.label}
-                {list.data ? ` (${list.data.counts[f.value]})` : ''}
+              <SelectItem key={f} value={f}>
+                {t(`filters.${f}`)}
+                {list.data ? ` (${list.data.counts[f]})` : ''}
               </SelectItem>
             ))}
           </SelectContent>
@@ -90,7 +84,7 @@ export function RequestsListPage() {
       <QueryState isPending={list.isPending} error={list.error}>
         {() => {
           const d = list.data!
-          if (!d.total) return <EmptyState>No requests match. Try another status or search.</EmptyState>
+          if (!d.total) return <EmptyState>{t('list.empty')}</EmptyState>
           return (
             <>
               <RequestsTable rows={d.items} />

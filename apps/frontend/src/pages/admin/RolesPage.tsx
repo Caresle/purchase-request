@@ -1,14 +1,16 @@
 import { ShieldPlus } from 'lucide-react'
 import { Fragment, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { PageTitle, Panel, QueryState } from '@/components/common/Panel'
 import { PromptDialog } from '@/components/common/PromptDialog'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { isLockedPermission, PERMISSION_INFO } from '@/domain/permissions'
+import { isLockedPermission, PERMISSION_GROUPS } from '@/domain/permissions'
 import { useCreateRole, useRoles, useSetPermission, useUsers } from '@/hooks/useApi'
-import { plural } from '@/lib/format'
+import { permissionLabel, roleDescription, roleName } from '@/i18n/labels'
 
 export function RolesPage() {
+  const { t } = useTranslation()
   const roles = useRoles()
   const users = useUsers()
   const createRole = useCreateRole()
@@ -24,24 +26,22 @@ export function RolesPage() {
           <>
             <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
               <div>
-                <PageTitle>Roles &amp; permissions</PageTitle>
-                <p className="max-w-[60ch] text-muted-foreground">
-                  Tick what each role can do. Changes apply right away: sign in as someone with that role to see the difference.
-                </p>
+                <PageTitle>{t('roles.title')}</PageTitle>
+                <p className="max-w-[60ch] text-muted-foreground">{t('roles.intro')}</p>
               </div>
               <Button onClick={() => setAsking(true)}>
                 <ShieldPlus />
-                New role
+                {t('roles.new')}
               </Button>
             </div>
 
             <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
               {list.map((r) => (
                 <Panel as="div" key={r.id} className="p-4">
-                  <p className="text-xl font-semibold tracking-tight">{r.name}</p>
-                  <p className="text-sm text-muted-foreground">{r.description}</p>
+                  <p className="text-xl font-semibold tracking-tight">{roleName(t, r)}</p>
+                  <p className="text-sm text-muted-foreground">{roleDescription(t, r)}</p>
                   <p className="mt-2 text-sm">
-                    {plural(count(r.id), 'user')} · {plural(r.permissions.length, 'permission')}
+                    {t('roles.users', { count: count(r.id) })} · {t('roles.permissions', { count: r.permissions.length })}
                   </p>
                 </Panel>
               ))}
@@ -49,30 +49,32 @@ export function RolesPage() {
 
             <Panel className="overflow-x-auto">
               <table className="w-full min-w-[560px] text-left">
-                <caption className="sr-only">Permissions per role</caption>
+                <caption className="sr-only">{t('roles.caption')}</caption>
                 <thead className="bg-muted text-sm">
                   <tr>
-                    <th scope="col" className="p-3">Permission</th>
+                    <th scope="col" className="p-3">
+                      {t('roles.permission')}
+                    </th>
                     {list.map((r) => (
                       <th key={r.id} scope="col" className="p-3 text-center">
-                        {r.name}
+                        {roleName(t, r)}
                       </th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {PERMISSION_INFO.map((p, i) => (
+                  {PERMISSION_GROUPS.map((p, i) => (
                     <Fragment key={p.id}>
-                      {p.group !== PERMISSION_INFO[i - 1]?.group && (
+                      {p.group !== PERMISSION_GROUPS[i - 1]?.group && (
                         <tr>
                           <th scope="colgroup" colSpan={list.length + 1} className="px-3 pt-4 pb-1 text-[13px] font-semibold text-muted-foreground">
-                            {p.group}
+                            {t(`permissions.groups.${p.group}`)}
                           </th>
                         </tr>
                       )}
                       <tr className="border-t">
                         <th scope="row" className="p-3 font-normal">
-                          {p.label}
+                          {permissionLabel(t, p.id)}
                         </th>
                         {list.map((r) => {
                           const locked = isLockedPermission(r.id, p.id)
@@ -82,9 +84,11 @@ export function RolesPage() {
                                 className="size-[18px]"
                                 checked={r.permissions.includes(p.id)}
                                 disabled={locked || setPermission.isPending}
-                                title={locked ? 'Admin always keeps this, so nobody gets locked out' : undefined}
-                                aria-label={`${r.name}: ${p.label}`}
-                                onCheckedChange={(on) => setPermission.mutate({ roleId: r.id, permission: p.id, on: on === true })}
+                                title={locked ? t('roles.locked') : undefined}
+                                aria-label={`${roleName(t, r)}: ${permissionLabel(t, p.id)}`}
+                                onCheckedChange={(on) =>
+                                  setPermission.mutate({ roleId: r.id, permission: p.id, on: on === true, roleName: roleName(t, r) })
+                                }
                               />
                             </td>
                           )
@@ -95,15 +99,17 @@ export function RolesPage() {
                 </tbody>
               </table>
             </Panel>
-            <p className="mt-3 text-sm text-muted-foreground">
-              Admin always keeps “Edit roles and permissions”, so the system can't lock everyone out. Nobody can approve their own
-              request.
-            </p>
+            <p className="mt-3 text-sm text-muted-foreground">{t('roles.footnote')}</p>
 
             <PromptDialog
               config={
                 asking
-                  ? { title: 'New role', label: 'Role name (you can tick its permissions next)', confirmText: 'Create role', kind: 'text' }
+                  ? {
+                      title: t('roles.prompt.title'),
+                      label: t('roles.prompt.label'),
+                      confirmText: t('roles.prompt.confirm'),
+                      kind: 'text',
+                    }
                   : null
               }
               pending={createRole.isPending}

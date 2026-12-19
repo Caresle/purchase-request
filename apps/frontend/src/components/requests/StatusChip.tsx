@@ -1,5 +1,5 @@
 import type { RequestStatus } from '@/api/types'
-import { STATUS_LABEL } from '@/domain/workflow'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 
 const TONE: Record<RequestStatus, string> = {
@@ -28,5 +28,6 @@ export function Chip({ className, children }: { className?: string; children: Re
 }
 
 export function StatusChip({ status }: { status: RequestStatus }) {
-  return <Chip className={TONE[status]}>{STATUS_LABEL[status]}</Chip>
+  const { t } = useTranslation()
+  return <Chip className={TONE[status]}>{t(`status.${status}`)}</Chip>
 }

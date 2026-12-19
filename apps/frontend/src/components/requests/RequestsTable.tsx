@@ -1,8 +1,10 @@
 import { createColumnHelper, tableFeatures, useTable } from '@tanstack/react-table'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import type { PurchaseRequest } from '@/api/types'
 import { formatMXN, requestTotal } from '@/domain/money'
 import { lastActivity } from '@/domain/workflow'
+import { departmentName } from '@/i18n/labels'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { StatusChip } from './StatusChip'
@@ -10,10 +12,9 @@ import { StatusChip } from './StatusChip'
 const features = tableFeatures({})
 const col = createColumnHelper<typeof features, PurchaseRequest>()
 
-// Module scope keeps the column definitions stable between renders.
+// Module scope keeps the column definitions stable between renders. Headers are translated at render.
 const columns = col.columns([
   col.accessor('id', {
-    header: 'Request',
     cell: (info) => (
       <>
         <b>{info.getValue()}</b>
@@ -21,20 +22,33 @@ const columns = col.columns([
       </>
     ),
   }),
-  col.accessor('department', { header: 'Department' }),
-  col.accessor('requesterName', { header: 'Requester' }),
+  col.accessor('department', { cell: (info) => <Department value={info.getValue()} /> }),
+  col.accessor('requesterName', {}),
   col.accessor((r) => requestTotal(r), {
     id: 'total',
-    header: 'Total',
     cell: (info) => formatMXN(info.getValue()),
   }),
-  col.accessor('status', { header: 'Status', cell: (info) => <StatusChip status={info.getValue()} /> }),
+  col.accessor('status', { cell: (info) => <StatusChip status={info.getValue()} /> }),
   col.accessor((r) => lastActivity(r), {
     id: 'updated',
-    header: 'Updated',
     cell: (info) => formatDateTime(info.getValue()),
   }),
 ])
+
+const HEADER = {
+  id: 'list.columns.request',
+  department: 'list.columns.department',
+  requesterName: 'list.columns.requester',
+  total: 'list.columns.total',
+  status: 'list.columns.status',
+  updated: 'list.columns.updated',
+} as const
+type ColumnId = keyof typeof HEADER
+
+function Department({ value }: { value: PurchaseRequest['department'] }) {
+  const { t } = useTranslation()
+  return departmentName(t, value)
+}
 
 const CELL_CLASS: Record<string, string> = {
   total: 'sm:text-right font-semibold whitespace-nowrap',
@@ -44,6 +58,8 @@ const EMPTY: PurchaseRequest[] = []
 
 /** Rows come already filtered and paginated by the API, so the table only renders. */
 export function RequestsTable({ rows }: { rows: PurchaseRequest[] | undefined }) {
+  const { t } = useTranslation()
+  const header = (id: string) => t(HEADER[id as ColumnId])
   const navigate = useNavigate()
   const table = useTable({ features, columns, data: rows ?? EMPTY, getRowId: (r) => r.id })
 
@@ -55,7 +71,7 @@ export function RequestsTable({ rows }: { rows: PurchaseRequest[] | undefined })
             <tr key={g.id}>
               {g.headers.map((h) => (
                 <th key={h.id} scope="col" className={cn('p-3 font-semibold', h.column.id === 'total' && 'text-right')}>
-                  <table.FlexRender header={h} />
+                  {header(h.column.id)}
                 </th>
               ))}
             </tr>
@@ -66,7 +82,7 @@ export function RequestsTable({ rows }: { rows: PurchaseRequest[] | undefined })
             <tr
               key={row.id}
               tabIndex={0}
-              aria-label={`Open ${row.original.id}: ${row.original.title}`}
+              aria-label={t('list.openRow', { id: row.original.id, title: row.original.title })}
               onClick={() => navigate(`/requests/${row.original.id}`)}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
@@ -79,7 +95,7 @@ export function RequestsTable({ rows }: { rows: PurchaseRequest[] | undefined })
               {row.getAllCells().map((cell) => (
                 <td
                   key={cell.id}
-                  data-label={String(cell.column.columnDef.header ?? '')}
+                  data-label={header(cell.column.id)}
                   className={cn('sm:p-3', CELL_CLASS[cell.column.id])}
                 >
                   <table.FlexRender cell={cell} />

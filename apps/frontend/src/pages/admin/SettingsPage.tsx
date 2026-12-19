@@ -1,5 +1,6 @@
 import { RefreshCw, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { PageTitle, Panel, QueryState } from '@/components/common/Panel'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -11,6 +12,7 @@ import { useResetSampleData, useSettings, useSyncErp, useUpdateSettings } from '
 const MOCK_MODE = import.meta.env.VITE_API_MODE !== 'http'
 
 export function SettingsPage() {
+  const { t } = useTranslation()
   const settings = useSettings()
   const update = useUpdateSettings()
   const sync = useSyncErp()
@@ -30,12 +32,12 @@ export function SettingsPage() {
         }
         return (
           <>
-            <PageTitle className="mb-4">Settings</PageTitle>
+            <PageTitle className="mb-4">{t('settings.title')}</PageTitle>
             <div className="grid gap-4 lg:grid-cols-2">
               <Panel className="p-5">
-                <h2 className="text-xl font-semibold">Approval rules</h2>
+                <h2 className="text-xl font-semibold">{t('settings.rules')}</h2>
                 <label className="mt-3 grid gap-1">
-                  <span className="text-sm text-muted-foreground">Director approval needed above (MXN)</span>
+                  <span className="text-sm text-muted-foreground">{t('settings.limit')}</span>
                   <Input
                     type="number"
                     min={0}
@@ -47,25 +49,27 @@ export function SettingsPage() {
                   />
                 </label>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Every request needs a manager. Above {formatMXN(s.approvalLimit)} it also needs a director.
+                  {t('settings.limitHelp', { limit: formatMXN(s.approvalLimit) })}
                 </p>
               </Panel>
 
               <Panel className="p-5">
-                <h2 className="text-xl font-semibold">ERP connection</h2>
+                <h2 className="text-xl font-semibold">{t('settings.erp')}</h2>
                 <div className="mt-3 grid gap-1">
-                  <span id="erp-label" className="text-sm text-muted-foreground">ERP adapter</span>
+                  <span id="erp-label" className="text-sm text-muted-foreground">
+                    {t('settings.adapter')}
+                  </span>
                   <Select value={s.erpAdapter} onValueChange={(v) => update.mutate({ erpAdapter: v as 'mock' })}>
                     <SelectTrigger className="w-full" aria-labelledby="erp-label">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="mock">Mock ERP (built in)</SelectItem>
+                      <SelectItem value="mock">{t('settings.adapters.mock')}</SelectItem>
                       <SelectItem value="odoo" disabled>
-                        Odoo (coming later)
+                        {t('settings.adapters.odoo')}
                       </SelectItem>
                       <SelectItem value="quickbooks" disabled>
-                        QuickBooks Online (coming later)
+                        {t('settings.adapters.quickbooks')}
                       </SelectItem>
                     </SelectContent>
                   </Select>
@@ -77,22 +81,20 @@ export function SettingsPage() {
                     disabled={update.isPending}
                   />
                   <span>
-                    Simulate ERP failure
-                    <span className="block text-sm text-muted-foreground">
-                      Approved requests will fail to sync so you can see the retry flow.
-                    </span>
+                    {t('settings.simulate')}
+                    <span className="block text-sm text-muted-foreground">{t('settings.simulateHelp')}</span>
                   </span>
                 </label>
                 <Button variant="outline" className="mt-3" disabled={sync.isPending} onClick={() => sync.mutate()}>
                   <RefreshCw />
-                  Sync vendors and items now
+                  {t('settings.sync')}
                 </Button>
               </Panel>
             </div>
             {MOCK_MODE && (
               <Button variant="destructive" className="mt-4" disabled={reset.isPending} onClick={() => reset.mutate()}>
                 <RotateCcw />
-                Reset all sample data
+                {t('settings.reset')}
               </Button>
             )}
           </>

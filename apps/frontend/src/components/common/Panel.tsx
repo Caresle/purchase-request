@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from 'react'
-import { errorMessage } from '@/api'
+import { useTranslation } from 'react-i18next'
+import { translateError } from '@/i18n/labels'
 import { cn } from '@/lib/utils'
 
 /** The mockup's card: 12px radius, border, light shadow. */
@@ -19,17 +20,18 @@ export function EmptyState({ children }: { children: ReactNode }) {
 
 /** Loading and error states for a query, so pages only render the happy path. */
 export function QueryState({ isPending, error, children }: { isPending: boolean; error: unknown; children: () => ReactNode }) {
+  const { t } = useTranslation()
   if (error) {
     return (
       <p role="alert" className="rounded-xl bg-bad p-4 text-bad-foreground">
-        {errorMessage(error)}
+        {translateError(error, t)}
       </p>
     )
   }
   if (isPending) {
     return (
       <div role="status" className="grid gap-3">
-        <span className="sr-only">Loading…</span>
+        <span className="sr-only">{t('app.loading')}</span>
         {[0, 1, 2].map((i) => (
           <div key={i} className="h-16 animate-pulse rounded-xl bg-muted" />
         ))}

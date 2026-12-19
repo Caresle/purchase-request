@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { DEPARTMENTS } from './types'
 
 export const loginSchema = z.object({
-  email: z.email('Enter a valid email.'),
+  email: z.email('validation.email'),
   password: z.string(),
 })
 
@@ -15,7 +15,7 @@ export const lineItemSchema = z.object({
 
 /** Saving a draft only needs a title. */
 export const draftRequestSchema = z.object({
-  title: z.string().trim().min(1, 'Add a short title.'),
+  title: z.string().trim().min(1, 'validation.title'),
   department: z.enum(DEPARTMENTS),
   vendorId: z.string().nullable(),
   neededBy: z.string().nullable(),
@@ -25,33 +25,33 @@ export const draftRequestSchema = z.object({
 
 /** Submitting also needs a vendor and at least one priced item. */
 export const submitRequestSchema = draftRequestSchema.extend({
-  vendorId: z.string({ error: 'Choose a vendor.' }).min(1, 'Choose a vendor.'),
+  vendorId: z.string({ error: 'validation.vendor' }).min(1, 'validation.vendor'),
   lines: z
     .array(lineItemSchema)
     .transform((lines) => lines.filter((l) => l.description))
     .refine((lines) => lines.length > 0 && lines.every((l) => l.quantity > 0 && l.unitPrice > 0), {
-      message: 'Each item needs a quantity and a price.',
+      message: 'validation.lines',
     }),
 })
 
 export const newUserSchema = z.object({
-  name: z.string().trim().min(1, 'Enter a name.'),
+  name: z.string().trim().min(1, 'validation.name'),
   email: z
     .string()
     .trim()
     .toLowerCase()
-    .regex(/^\S+@\S+\.\S+$/, 'Enter a valid email.'),
+    .regex(/^\S+@\S+\.\S+$/, 'validation.email'),
   department: z.enum(DEPARTMENTS),
   roleId: z.string().min(1),
 })
 
-export const roleNameSchema = z.string().trim().min(1, 'Enter a role name.').max(30)
+export const roleNameSchema = z.string().trim().min(1, 'validation.roleName').max(30, 'validation.roleNameLong')
 
 export const settingsSchema = z.object({
-  approvalLimit: z.number().min(0, 'The limit cannot be negative.'),
+  approvalLimit: z.number().min(0, 'validation.limit'),
   erpAdapter: z.literal('mock'),
   simulateErpFailure: z.boolean(),
 })
 
-/** First error message of a failed parse, for showing under a form. */
-export const firstIssue = (e: z.ZodError) => e.issues[0]?.message ?? 'Check the form.'
+/** Messages above are translation keys. Returns the key of the first problem, for showing under a form. */
+export const firstIssue = (e: z.ZodError) => e.issues[0]?.message ?? 'validation.form'

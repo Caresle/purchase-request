@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { isApiError } from '@/api'
 import type { Permission } from '@/api/types'
@@ -8,10 +9,11 @@ import { useMe, useSignOut } from '@/hooks/useApi'
 import { useSessionStore } from '@/stores/session'
 
 export function FullPageSpinner() {
+  const { t } = useTranslation()
   return (
     <div className="grid min-h-screen place-items-center" role="status" aria-live="polite">
       <span className="size-8 animate-spin rounded-full border-4 border-muted border-t-primary" />
-      <span className="sr-only">Loading…</span>
+      <span className="sr-only">{t('app.loading')}</span>
     </div>
   )
 }

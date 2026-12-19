@@ -74,6 +74,25 @@ describe('app smoke tests', () => {
     expect(await screen.findByText('PR-1048: PO-5232 created in Mock ERP')).toBeInTheDocument()
   })
 
+  it('switches the whole app to Spanish and remembers it', async () => {
+    const user = await renderApp()
+    await signInAs(user, /Luis Ortega/)
+    await user.click(await screen.findByRole('button', { name: 'Language: English (switch to Español)' }))
+
+    const nav = screen.getByRole('navigation', { name: 'Principal' })
+    expect(within(nav).getByRole('link', { name: 'Inicio' })).toBeInTheDocument()
+    expect(within(nav).getByRole('link', { name: 'Todas las solicitudes' })).toBeInTheDocument()
+    expect(await screen.findByText('2 pendientes requieren tu atención')).toBeInTheDocument()
+    expect(screen.getByText('Gerente · Producción')).toBeInTheDocument()
+    expect(localStorage.getItem('pr-lang')).toBe('es')
+    expect(document.documentElement.lang).toBe('es')
+
+    // Statuses and validation messages are translated too.
+    await user.click(within(nav).getByRole('link', { name: /Nueva solicitud/ }))
+    await user.click(await screen.findByRole('button', { name: 'Enviar para aprobación' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Agrega un título corto.')
+  })
+
   it('the theme button cycles system → light → dark and remembers it', async () => {
     const user = await renderApp('/login')
     await user.click(await screen.findByRole('button', { name: /Theme: system/ }))

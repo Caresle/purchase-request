@@ -1,6 +1,7 @@
 import type {
   CatalogItem,
   HistoryEntry,
+  HistoryEvent,
   LineItem,
   PurchaseRequest,
   Role,
@@ -75,12 +76,19 @@ export function seedRequests(now = Date.now()): PurchaseRequest[] {
     const item = catalog.find((c) => c.name === name)!
     return { itemId: item.id, description: item.name, quantity, unitPrice: item.unitPrice }
   }
-  const E = (hoursAgo: number, who: string, action: string, note = ''): HistoryEntry => ({
+  const E = (
+    hoursAgo: number,
+    who: string,
+    event: HistoryEvent,
+    note = '',
+    params?: Record<string, string>,
+  ): HistoryEntry => ({
     at: new Date(now - hoursAgo * 36e5).toISOString(),
     actorId: who === 'System' ? null : userByName(who).id,
     actorName: who,
-    action,
+    event,
     note,
+    ...(params ? { params } : {}),
   })
   const base = (
     id: string,
@@ -111,7 +119,7 @@ export function seedRequests(now = Date.now()): PurchaseRequest[] {
       justification: 'Line 2 runs out of wire in about two weeks at the current rate.',
       lines: [L('Welding wire 1.2 mm (15 kg spool)', 12), L('Nitrile safety gloves (box of 100)', 6)],
       status: 'submitted',
-      history: [E(26, 'Ana Ruiz', 'Created draft'), E(25, 'Ana Ruiz', 'Submitted for approval')],
+      history: [E(26, 'Ana Ruiz', 'created'), E(25, 'Ana Ruiz', 'submitted')],
     }),
     base('PR-1047', 'Sofía Herrera', 'TecnoRed Soluciones', {
       title: 'Laptops for new quality inspectors',
@@ -121,9 +129,9 @@ export function seedRequests(now = Date.now()): PurchaseRequest[] {
       lines: [L('Laptop 14" i5 16 GB', 3), L('24" monitor', 3)],
       status: 'director',
       history: [
-        E(70, 'Sofía Herrera', 'Created draft'),
-        E(69, 'Sofía Herrera', 'Submitted for approval'),
-        E(30, 'Luis Ortega', 'Approved (manager)', 'Over the limit, needs director approval.'),
+        E(70, 'Sofía Herrera', 'created'),
+        E(69, 'Sofía Herrera', 'submitted'),
+        E(30, 'Luis Ortega', 'escalated'),
       ],
     }),
     base('PR-1046', 'Jorge Méndez', 'Ferretería Industrial Delta', {
@@ -135,9 +143,9 @@ export function seedRequests(now = Date.now()): PurchaseRequest[] {
       status: 'hold',
       stage: 'submitted',
       history: [
-        E(50, 'Jorge Méndez', 'Created draft'),
-        E(49, 'Jorge Méndez', 'Submitted for approval'),
-        E(20, 'Luis Ortega', 'Put on hold', 'Can we use the 4 drums left in the warehouse first? Please confirm quantity.'),
+        E(50, 'Jorge Méndez', 'created'),
+        E(49, 'Jorge Méndez', 'submitted'),
+        E(20, 'Luis Ortega', 'held', 'Can we use the 4 drums left in the warehouse first? Please confirm quantity.'),
       ],
     }),
     base('PR-1045', 'Ana Ruiz', 'Aceros del Norte', {
@@ -149,11 +157,11 @@ export function seedRequests(now = Date.now()): PurchaseRequest[] {
       status: 'sent',
       poNumber: 'PO-5231',
       history: [
-        E(120, 'Ana Ruiz', 'Created draft'),
-        E(119, 'Ana Ruiz', 'Submitted for approval'),
-        E(100, 'Luis Ortega', 'Approved (manager)'),
-        E(80, 'Marta Silva', 'Approved (director)'),
-        E(79.9, 'System', 'Purchase order created in Mock ERP', 'PO-5231'),
+        E(120, 'Ana Ruiz', 'created'),
+        E(119, 'Ana Ruiz', 'submitted'),
+        E(100, 'Luis Ortega', 'approved_manager'),
+        E(80, 'Marta Silva', 'approved_director'),
+        E(79.9, 'System', 'po_created', 'PO-5231'),
       ],
     }),
     base('PR-1044', 'Sofía Herrera', 'TecnoRed Soluciones', {
@@ -165,10 +173,10 @@ export function seedRequests(now = Date.now()): PurchaseRequest[] {
       status: 'failed',
       erpError: 'Mock ERP: vendor "TecnoRed Soluciones" is inactive. Purchase order not created.',
       history: [
-        E(60, 'Sofía Herrera', 'Created draft'),
-        E(59, 'Sofía Herrera', 'Submitted for approval'),
-        E(40, 'Luis Ortega', 'Approved (manager)'),
-        E(39.9, 'System', 'ERP sync failed', 'Vendor is inactive in the ERP.'),
+        E(60, 'Sofía Herrera', 'created'),
+        E(59, 'Sofía Herrera', 'submitted'),
+        E(40, 'Luis Ortega', 'approved_manager'),
+        E(39.9, 'System', 'erp_failed', '', { reason: 'vendor_inactive' }),
       ],
     }),
     base('PR-1043', 'Jorge Méndez', 'Ferretería Industrial Delta', {
@@ -180,9 +188,9 @@ export function seedRequests(now = Date.now()): PurchaseRequest[] {
       status: 'rejected',
       stage: 'submitted',
       history: [
-        E(150, 'Jorge Méndez', 'Created draft'),
-        E(149, 'Jorge Méndez', 'Submitted for approval'),
-        E(130, 'Luis Ortega', 'Rejected', 'The old one is under warranty. Request a repair first.'),
+        E(150, 'Jorge Méndez', 'created'),
+        E(149, 'Jorge Méndez', 'submitted'),
+        E(130, 'Luis Ortega', 'rejected', 'The old one is under warranty. Request a repair first.'),
       ],
     }),
     base('PR-1042', 'Ana Ruiz', 'Seguridad Industrial Omega', {
@@ -192,7 +200,7 @@ export function seedRequests(now = Date.now()): PurchaseRequest[] {
       justification: 'Area C lighting is below the level in the safety audit.',
       lines: [L('LED shop light 100 W', 10), L('Safety glasses', 20)],
       status: 'draft',
-      history: [E(4, 'Ana Ruiz', 'Created draft')],
+      history: [E(4, 'Ana Ruiz', 'created')],
     }),
     base('PR-1041', 'Ana Ruiz', 'Papelería Central', {
       title: 'Paper and office supplies',
@@ -203,10 +211,10 @@ export function seedRequests(now = Date.now()): PurchaseRequest[] {
       status: 'sent',
       poNumber: 'PO-5224',
       history: [
-        E(240, 'Ana Ruiz', 'Created draft'),
-        E(239, 'Ana Ruiz', 'Submitted for approval'),
-        E(230, 'Luis Ortega', 'Approved (manager)'),
-        E(229.9, 'System', 'Purchase order created in Mock ERP', 'PO-5224'),
+        E(240, 'Ana Ruiz', 'created'),
+        E(239, 'Ana Ruiz', 'submitted'),
+        E(230, 'Luis Ortega', 'approved_manager'),
+        E(229.9, 'System', 'po_created', 'PO-5224'),
       ],
     }),
   ]

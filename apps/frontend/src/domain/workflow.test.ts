@@ -24,11 +24,8 @@ describe('approval path under the limit', () => {
     r = completeErp(approved.request, { ok: true, order }, ctx)
     expect(r.status).toBe('sent')
     expect(r.poNumber).toBe('PO-1')
-    expect(r.history.map((h) => h.action)).toEqual([
-      'Submitted for approval',
-      'Approved (manager)',
-      'Purchase order created in Mock ERP',
-    ])
+    expect(r.history.map((h) => h.event)).toEqual(['submitted', 'approved_manager', 'po_created'])
+    expect(r.history.at(-1)?.note).toBe('PO-1')
   })
 })
 
@@ -38,6 +35,7 @@ describe('approval path over the limit', () => {
   it('manager approval moves it to the director instead of the ERP', () => {
     const res = transition(submitted, 'approve', actor(luis), ctx)
     expect(res.request.status).toBe('director')
+    expect(res.request.history.at(-1)?.event).toBe('escalated')
     expect(res.sendToErp).toBe(false)
   })
 
@@ -46,7 +44,7 @@ describe('approval path over the limit', () => {
     const res = transition(atDirector, 'approve', actor(marta), ctx)
     expect(res.request.status).toBe('approved')
     expect(res.sendToErp).toBe(true)
-    expect(res.request.history.at(-1)?.action).toBe('Approved (director)')
+    expect(res.request.history.at(-1)?.event).toBe('approved_director')
   })
 
   it('uses the configured limit, not a hard-coded one', () => {
@@ -94,7 +92,7 @@ describe('comments', () => {
 
   it.each(['hold', 'reject'] as const)('%s requires a comment', (a) => {
     expect(() => transition(submitted, a, actor(luis), ctx, '   ')).toThrowError(
-      expect.objectContaining({ code: 'comment_required' }),
+      expect.objectContaining({ code: 'comment_required', key: 'errors.commentRequired' }),
     )
   })
 
@@ -105,7 +103,7 @@ describe('comments', () => {
 
   it('stores the trimmed comment in the history', () => {
     const r = transition(submitted, 'reject', actor(luis), ctx, '  Repair first. ').request
-    expect(r.history.at(-1)).toMatchObject({ action: 'Rejected', note: 'Repair first.', actorId: 'luis' })
+    expect(r.history.at(-1)).toMatchObject({ event: 'rejected', note: 'Repair first.', actorId: 'luis' })
   })
 })
 
@@ -163,9 +161,9 @@ describe('ERP', () => {
   const approved = request({ status: 'approved' })
 
   it('a failure stores the error and moves to failed', () => {
-    const r = completeErp(approved, { ok: false, error: 'Timeout', note: 'Timeout from Mock ERP.' }, ctx)
+    const r = completeErp(approved, { ok: false, error: 'Timeout', reason: 'timeout' }, ctx)
     expect(r).toMatchObject({ status: 'failed', erpError: 'Timeout' })
-    expect(r.history.at(-1)).toMatchObject({ actorName: 'System', actorId: null })
+    expect(r.history.at(-1)).toMatchObject({ event: 'erp_failed', actorId: null, params: { reason: 'timeout' } })
   })
 
   it('only retry_erp holders can retry, and retry sends to the ERP again', () => {
@@ -220,7 +218,7 @@ describe('progress steps', () => {
 
   it('marks a held request at its stage', () => {
     const steps = progressSteps(request({ status: 'hold', stage: 'director', lines: bigLines }), 50_000)
-    expect(steps[3]).toMatchObject({ label: 'Director approval', state: 'hold', note: 'on hold' })
+    expect(steps[3]).toMatchObject({ id: 'director', state: 'hold', note: 'hold' })
     expect(steps.slice(0, 3).every((s) => s.state === 'done')).toBe(true)
   })
 

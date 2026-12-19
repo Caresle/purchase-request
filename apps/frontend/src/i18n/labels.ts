@@ -1,0 +1,44 @@
+import type { TFunction } from 'i18next'
+import type { ApiError } from '@/api/errors'
+import type { Department, HistoryEntry, Permission, Role } from '@/api/types'
+import i18n from '.'
+
+const BUILT_IN_ROLES = ['requester', 'manager', 'director', 'admin'] as const
+type BuiltInRole = (typeof BUILT_IN_ROLES)[number]
+const isBuiltIn = (id: string): id is BuiltInRole => (BUILT_IN_ROLES as readonly string[]).includes(id)
+
+/** Built-in roles are translated; custom roles show the name the admin typed. */
+export const roleName = (t: TFunction, role: Pick<Role, 'id' | 'name'> | null | undefined) =>
+  !role ? t('nav.noRole') : isBuiltIn(role.id) ? t(`roles.builtIn.${role.id}.name`) : role.name
+
+export const roleDescription = (t: TFunction, role: Pick<Role, 'id' | 'description'>) =>
+  isBuiltIn(role.id) ? t(`roles.builtIn.${role.id}.description`) : role.description || t('roles.customDescription')
+
+export const departmentName = (t: TFunction, d: Department) => t(`departments.${d}`)
+
+export const permissionLabel = (t: TFunction, p: Permission) => t(`permissions.labels.${p}`)
+
+/** "System" entries come from the server with that English name. */
+export const actorName = (t: TFunction, e: Pick<HistoryEntry, 'actorId' | 'actorName'>) =>
+  e.actorId ? e.actorName : t('history.system')
+
+export const historyEvent = (t: TFunction, e: Pick<HistoryEntry, 'event'>) => t(`history.events.${e.event}`)
+
+/** Text shown under an event: generated notes are translated, comments and PO numbers are shown as written. */
+export function historyNote(t: TFunction, e: HistoryEntry): string {
+  if (e.event === 'copied') return t('history.notes.copied', { from: e.params?.from ?? '' })
+  if (e.event === 'escalated') return t('history.notes.escalated')
+  if (e.event === 'erp_failed') {
+    const reason = e.params?.reason
+    return reason === 'timeout' || reason === 'vendor_inactive' ? t(`history.erpReasons.${reason}`) : t('history.erpReasons.unknown')
+  }
+  return e.note
+}
+
+/** Translates an error: API and validation errors carry a key, anything else falls back to its message. */
+export function translateError(e: unknown, t: TFunction = i18n.t): string {
+  const err = e as Partial<ApiError> & { key?: string; params?: Record<string, string> }
+  if (err?.key && i18n.exists(err.key)) return t(err.key as never, err.params ?? {}) as string
+  if (typeof e === 'string' && i18n.exists(e)) return t(e as never) as string
+  return e instanceof Error && e.message ? e.message : t('app.genericError')
+}

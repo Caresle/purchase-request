@@ -64,12 +64,34 @@ export interface LineItem {
   unitPrice: number
 }
 
+/**
+ * What happened, as a code the UI translates. Free text (comments, PO numbers, ERP messages)
+ * goes in `note`; values a translation needs go in `params`.
+ */
+export const HISTORY_EVENTS = [
+  'created',
+  'copied',
+  'submitted',
+  'approved_manager',
+  'escalated',
+  'approved_director',
+  'held',
+  'rejected',
+  'answered',
+  'resumed',
+  'retried',
+  'po_created',
+  'erp_failed',
+] as const
+export type HistoryEvent = (typeof HISTORY_EVENTS)[number]
+
 export interface HistoryEntry {
   at: string
   actorId: string | null
   actorName: string
-  action: string
+  event: HistoryEvent
   note: string
+  params?: Record<string, string>
 }
 
 export interface PurchaseRequest {

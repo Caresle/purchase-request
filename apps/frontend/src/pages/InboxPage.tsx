@@ -1,4 +1,5 @@
 import { ArrowUpRight } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { EmptyState, PageTitle, Panel, QueryState } from '@/components/common/Panel'
 import { IconButton } from '@/components/common/IconButton'
@@ -8,27 +9,31 @@ import { can } from '@/domain/permissions'
 import { formatMXN, requestTotal } from '@/domain/money'
 import { useActor } from '@/hooks/useActor'
 import { useInbox, useSettings } from '@/hooks/useApi'
+import { departmentName } from '@/i18n/labels'
 import { formatDate } from '@/lib/format'
 
 
 export function InboxPage() {
+  const { t, i18n } = useTranslation()
   const actor = useActor()!
   const inbox = useInbox()
   const settings = useSettings()
   const navigate = useNavigate()
-  const limit = settings.data ? formatMXN(settings.data.approvalLimit) : 'the limit'
+  const limit = formatMXN(settings.data?.approvalLimit ?? 50_000)
 
   const parts = [
-    can(actor, 'approve_l1') && 'requests waiting for your manager approval',
-    can(actor, 'approve_l2') && `requests over ${limit} waiting for director approval`,
-    can(actor, 'retry_erp') && 'approved requests that failed to reach the ERP',
-    'your requests that an approver put on hold',
+    can(actor, 'approve_l1') && t('inbox.partL1'),
+    can(actor, 'approve_l2') && t('inbox.partL2', { limit }),
+    can(actor, 'retry_erp') && t('inbox.partRetry'),
+    t('inbox.partHold'),
   ].filter(Boolean)
+  // "a, b, and c" / "a, b y c" in the user's language.
+  const list = new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(parts as string[])
 
   return (
     <>
-      <PageTitle>Inbox</PageTitle>
-      <p className="mb-4 text-muted-foreground">Shows {parts.join(', ')}.</p>
+      <PageTitle>{t('inbox.title')}</PageTitle>
+      <p className="mb-4 text-muted-foreground">{t('inbox.shows', { parts: list })}</p>
       <QueryState isPending={inbox.isPending} error={inbox.error}>
         {() =>
           inbox.data!.length ? (
@@ -38,7 +43,7 @@ export function InboxPage() {
                   r.status === 'failed'
                     ? r.erpError
                     : r.status === 'hold'
-                      ? r.history.filter((h) => h.action === 'Put on hold').at(-1)?.note
+                      ? r.history.filter((h) => h.event === 'held').at(-1)?.note
                       : null
                 return (
                   <Panel as="article" key={r.id} className="p-4" aria-labelledby={`inbox-${r.id}`}>
@@ -51,7 +56,8 @@ export function InboxPage() {
                           <b>{r.title}</b>
                         </h2>
                         <p className="text-sm text-muted-foreground">
-                          {r.requesterName} · {r.department} · {r.vendorName} · needed by {formatDate(r.neededBy)}
+                          {r.requesterName} · {departmentName(t, r.department)} · {r.vendorName} ·{' '}
+                          {t('inbox.neededBy', { date: formatDate(r.neededBy) })}
                         </p>
                       </div>
                       <div className="text-right">
@@ -66,14 +72,14 @@ export function InboxPage() {
                     )}
                     <div className="mt-3 flex flex-wrap gap-2">
                       <ActionBar request={r} className="contents" />
-                      <IconButton label="Open request" icon={<ArrowUpRight />} onClick={() => navigate(`/requests/${r.id}`)} />
+                      <IconButton label={t('inbox.open')} icon={<ArrowUpRight />} onClick={() => navigate(`/requests/${r.id}`)} />
                     </div>
                   </Panel>
                 )
               })}
             </div>
           ) : (
-            <EmptyState>Nothing waiting. You're all caught up.</EmptyState>
+            <EmptyState>{t('inbox.empty')}</EmptyState>
           )
         }
       </QueryState>

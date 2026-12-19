@@ -57,6 +57,7 @@ describe('auth', () => {
     const e = await api.auth.login('carmen.rios@company.example', 'x').catch((err: ApiError) => err)
     expect(e).toMatchObject({ status: 403, code: 'account_inactive' })
     expect((e as ApiError).message).toMatch(/deactivated/)
+    expect(e).toMatchObject({ key: 'errors.inactive', params: { name: 'Carmen Ríos' } })
   })
 
   it('refuses calls without a token, or with a tampered one', async () => {
@@ -137,7 +138,7 @@ describe('create', () => {
     await signIn(ANA)
     const r = await api.requests.create(draft(), true)
     expect(r.status).toBe('submitted')
-    expect(r.history.map((h) => h.action)).toEqual(['Created draft', 'Submitted for approval'])
+    expect(r.history.map((h) => h.event)).toEqual(['created', 'submitted'])
   })
 
   it('needs create_request', async () => {
@@ -200,6 +201,7 @@ describe('workflow through the API', () => {
     await signIn('jorge.mendez@company.example')
     const copy = await api.requests.act('PR-1043', 'copy')
     expect(copy).toMatchObject({ status: 'draft', title: 'Pallet jack for shipping dock (copy)' })
+    expect(copy?.history).toMatchObject([{ event: 'copied', params: { from: 'PR-1043' } }])
   })
 
   it('returns copies, so callers cannot change server state', async () => {

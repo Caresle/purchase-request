@@ -1,20 +1,17 @@
 import type { Permission, Role, User } from '@/api/types'
 
-export interface PermissionInfo {
-  id: Permission
-  label: string
-  group: 'Requests' | 'Approvals' | 'ERP' | 'Administration'
-}
+export type PermissionGroup = 'Requests' | 'Approvals' | 'ERP' | 'Administration'
 
-export const PERMISSION_INFO: PermissionInfo[] = [
-  { id: 'create_request', label: 'Create and submit purchase requests', group: 'Requests' },
-  { id: 'view_all', label: 'See requests from every department', group: 'Requests' },
-  { id: 'approve_l1', label: 'Approve as manager (level 1)', group: 'Approvals' },
-  { id: 'approve_l2', label: 'Approve as director (level 2, above the limit)', group: 'Approvals' },
-  { id: 'retry_erp', label: 'Retry failed ERP syncs', group: 'ERP' },
-  { id: 'settings', label: 'Change approval rules and ERP settings', group: 'Administration' },
-  { id: 'manage_users', label: 'Add, edit and deactivate users', group: 'Administration' },
-  { id: 'manage_roles', label: 'Edit roles and permissions', group: 'Administration' },
+/** Display order and grouping of the permissions grid. Labels live in the translation files. */
+export const PERMISSION_GROUPS: { id: Permission; group: PermissionGroup }[] = [
+  { id: 'create_request', group: 'Requests' },
+  { id: 'view_all', group: 'Requests' },
+  { id: 'approve_l1', group: 'Approvals' },
+  { id: 'approve_l2', group: 'Approvals' },
+  { id: 'retry_erp', group: 'ERP' },
+  { id: 'settings', group: 'Administration' },
+  { id: 'manage_users', group: 'Administration' },
+  { id: 'manage_roles', group: 'Administration' },
 ]
 
 export const ADMIN_ROLE_ID = 'admin'

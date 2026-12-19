@@ -5,6 +5,7 @@ import {
   assertAllowed,
   canView,
   completeErp,
+  entry,
   isInInbox,
   lastActivity,
   matchesFilter,
@@ -14,6 +15,7 @@ import {
 } from '@/domain/workflow'
 import type { ApiClient, TokenSource } from '../client'
 import { ApiError } from '../errors'
+import { english, fail } from './fail'
 import { draftRequestSchema, firstIssue, newUserSchema, roleNameSchema, settingsSchema, submitRequestSchema } from '../schemas'
 import {
   DEPARTMENTS,
@@ -70,9 +72,18 @@ export function createMockClient(opts: MockClientOptions): MockClient {
       return clone(await fn())
     } catch (e) {
       if (e instanceof WorkflowError) {
-        throw new ApiError(e.code === 'forbidden' ? 403 : 422, e.code === 'invalid' ? 'validation' : e.code, e.message)
+        throw new ApiError(
+          e.code === 'forbidden' ? 403 : 422,
+          e.code === 'invalid' ? 'validation' : e.code,
+          e.message,
+          e.key,
+          e.params,
+        )
       }
-      if (e instanceof ZodError) throw new ApiError(422, 'validation', firstIssue(e))
+      if (e instanceof ZodError) {
+        const key = firstIssue(e)
+        throw new ApiError(422, 'validation', english(key), key)
+      }
       throw e
     }
   }
@@ -80,10 +91,10 @@ export function createMockClient(opts: MockClientOptions): MockClient {
   async function currentActor(permission?: Permission): Promise<Actor> {
     const userId = await verifyToken(opts.getToken())
     const user = db.users.find((u) => u.id === userId)
-    if (!user || !user.active) throw new ApiError(401, 'unauthenticated', 'Your session has ended. Please sign in again.')
+    if (!user || !user.active) throw fail(401, 'unauthenticated', 'errors.sessionEnded')
     const actor = toActor(user, db.roles)
     if (permission && !can(actor, permission)) {
-      throw new ApiError(403, 'forbidden', "You don't have permission to do that.")
+      throw fail(403, 'forbidden', 'errors.forbidden')
     }
     return actor
   }
@@ -93,7 +104,7 @@ export function createMockClient(opts: MockClientOptions): MockClient {
   function findRequest(id: string, actor: Actor): PurchaseRequest {
     const r = db.requests.find((x) => x.id === id)
     // Hidden requests answer 404, so their IDs don't leak.
-    if (!r || !canView(r, actor)) throw new ApiError(404, 'not_found', `Request ${id} was not found.`)
+    if (!r || !canView(r, actor)) throw fail(404, 'not_found', 'errors.requestNotFound', { id })
     return r
   }
 
@@ -113,8 +124,8 @@ export function createMockClient(opts: MockClientOptions): MockClient {
         const order = await erp.create_purchase_order(current)
         save(completeErp(current, { ok: true, order }, ctx()))
       } catch (e) {
-        const err = e instanceof ErpError ? e : new ErpError(`Mock ERP: ${String(e)}`, 'Unexpected ERP error.')
-        save(completeErp(current, { ok: false, error: err.message, note: err.note }, ctx()))
+        const err = e instanceof ErpError ? e : new ErpError(`Mock ERP: ${String(e)}`, 'unknown')
+        save(completeErp(current, { ok: false, error: err.message, reason: err.reason }, ctx()))
       }
     })()
     pending.add(job)
@@ -125,9 +136,6 @@ export function createMockClient(opts: MockClientOptions): MockClient {
     return `PR-${db.nextRequestNumber++}`
   }
 
-  function history(actor: Actor, action: string, note = '') {
-    return { at: now().toISOString(), actorId: actor.user.id, actorName: actor.user.name, action, note }
-  }
 
   const client: MockClient = {
     get db() {
@@ -142,9 +150,9 @@ export function createMockClient(opts: MockClientOptions): MockClient {
         handle(async () => {
           // Mock mode: any password works.
           const user = db.users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase())
-          if (!user) throw new ApiError(401, 'invalid_credentials', 'No account with that email.')
+          if (!user) throw fail(401, 'invalid_credentials', 'errors.noAccount')
           if (!user.active) {
-            throw new ApiError(403, 'account_inactive', `${user.name}'s account is deactivated. Ask your system admin.`)
+            throw fail(403, 'account_inactive', 'errors.inactive', { name: user.name })
           }
           user.lastSignInAt = now().toISOString()
           return { token: await issueToken(user), user, role: roleOf(user) }
@@ -195,7 +203,7 @@ export function createMockClient(opts: MockClientOptions): MockClient {
           const actor = await currentActor('create_request')
           const data = submit ? submitRequestSchema.parse(input) : draftRequestSchema.parse(input)
           const vendor = data.vendorId ? db.vendors.find((v) => v.id === data.vendorId) : null
-          if (data.vendorId && !vendor) throw new ApiError(422, 'validation', 'Choose a vendor from the list.')
+          if (data.vendorId && !vendor) throw fail(422, 'validation', 'errors.vendorNotInList')
           const r: PurchaseRequest = {
             id: nextRequestId(),
             title: data.title,
@@ -211,7 +219,7 @@ export function createMockClient(opts: MockClientOptions): MockClient {
             stage: null,
             poNumber: null,
             erpError: null,
-            history: [history(actor, 'Created draft')],
+            history: [entry(actor, 'created', '', ctx())],
           }
           db.requests = [r, ...db.requests]
           if (!submit) return r
@@ -239,7 +247,7 @@ export function createMockClient(opts: MockClientOptions): MockClient {
               stage: null,
               poNumber: null,
               erpError: null,
-              history: [history(actor, 'Created draft', `Copied from ${r.id}`)],
+              history: [entry(actor, 'copied', '', ctx(), { from: r.id })],
             }
             db.requests = [copy, ...db.requests]
             return copy
@@ -300,9 +308,9 @@ export function createMockClient(opts: MockClientOptions): MockClient {
           await currentActor('manage_users')
           const data = newUserSchema.parse(input)
           if (db.users.some((u) => u.email.toLowerCase() === data.email)) {
-            throw new ApiError(409, 'conflict', 'A user with that email already exists.')
+            throw fail(409, 'conflict', 'errors.emailTaken')
           }
-          if (!db.roles.some((r) => r.id === data.roleId)) throw new ApiError(422, 'validation', 'Choose a role.')
+          if (!db.roles.some((r) => r.id === data.roleId)) throw fail(422, 'validation', 'errors.roleRequired')
           const user: User = { id: `u${db.nextUserNumber++}`, ...data, active: true, lastSignInAt: null }
           db.users = [...db.users, user]
           return user
@@ -310,14 +318,14 @@ export function createMockClient(opts: MockClientOptions): MockClient {
       setRole: (userId, roleId) =>
         handle(async () => {
           const actor = await currentActor('manage_users')
-          if (userId === actor.user.id) throw new ApiError(409, 'conflict', "You can't change your own role.")
-          if (!db.roles.some((r) => r.id === roleId)) throw new ApiError(404, 'not_found', 'Role not found.')
+          if (userId === actor.user.id) throw fail(409, 'conflict', 'errors.ownRole')
+          if (!db.roles.some((r) => r.id === roleId)) throw fail(404, 'not_found', 'errors.roleNotFound')
           return updateUser(userId, { roleId })
         }),
       setActive: (userId, active) =>
         handle(async () => {
           const actor = await currentActor('manage_users')
-          if (userId === actor.user.id) throw new ApiError(409, 'conflict', "You can't deactivate yourself.")
+          if (userId === actor.user.id) throw fail(409, 'conflict', 'errors.selfDeactivate')
           return updateUser(userId, { active })
         }),
     },
@@ -344,9 +352,9 @@ export function createMockClient(opts: MockClientOptions): MockClient {
         handle(async () => {
           await currentActor('manage_roles')
           const role = db.roles.find((r) => r.id === roleId)
-          if (!role) throw new ApiError(404, 'not_found', 'Role not found.')
+          if (!role) throw fail(404, 'not_found', 'errors.roleNotFound')
           if (!on && isLockedPermission(roleId, permission)) {
-            throw new ApiError(409, 'conflict', 'Admin always keeps “Edit roles and permissions”.')
+            throw fail(409, 'conflict', 'errors.adminLocked')
           }
           const next = { ...role, permissions: togglePermission(role, permission, on) }
           db.roles = db.roles.map((r) => (r.id === roleId ? next : r))
@@ -396,7 +404,7 @@ export function createMockClient(opts: MockClientOptions): MockClient {
 
   function updateUser(userId: string, patch: Partial<User>): User {
     const user = db.users.find((u) => u.id === userId)
-    if (!user) throw new ApiError(404, 'not_found', 'User not found.')
+    if (!user) throw fail(404, 'not_found', 'errors.userNotFound')
     const next = { ...user, ...patch }
     db.users = db.users.map((u) => (u.id === userId ? next : u))
     return next

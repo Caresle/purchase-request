@@ -1,13 +1,15 @@
 import { requestTotal } from '@/domain/money'
 import type { CatalogItem, ErpConnector, PurchaseOrder, PurchaseRequest, Vendor } from '../../types'
 
+/** Why the ERP refused, as a code the UI can translate. The message is the ERP's own text. */
+export type ErpFailureReason = 'timeout' | 'vendor_inactive' | 'unknown'
+
 export class ErpError extends Error {
-  /** Short text for the request history. */
-  readonly note: string
-  constructor(message: string, note: string) {
+  readonly reason: ErpFailureReason
+  constructor(message: string, reason: ErpFailureReason) {
     super(message)
     this.name = 'ErpError'
-    this.note = note
+    this.reason = reason
   }
 }
 
@@ -45,13 +47,13 @@ export class MockErp implements ErpConnector {
 
   async create_purchase_order(request: PurchaseRequest): Promise<PurchaseOrder> {
     if (this.shouldFail()) {
-      throw new ErpError('Mock ERP: request timed out after 30 s. Purchase order not created.', 'Timeout from Mock ERP.')
+      throw new ErpError('Mock ERP: request timed out after 30 s. Purchase order not created.', 'timeout')
     }
     const vendor = this.vendors.find((v) => v.id === request.vendorId)
     if (vendor && !vendor.active) {
       throw new ErpError(
         `Mock ERP: vendor "${vendor.name}" is inactive. Purchase order not created.`,
-        'Vendor is inactive in the ERP.',
+        'vendor_inactive',
       )
     }
     const order: PurchaseOrder = {

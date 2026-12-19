@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
 import { toast } from 'sonner'
-import { api, errorMessage } from '@/api'
+import { api } from '@/api'
 import type {
   NewRequestInput,
   NewUserInput,
@@ -12,7 +12,12 @@ import type {
   Settings,
 } from '@/api/types'
 import { formatMXN } from '@/domain/money'
+import i18n from '@/i18n'
+import { translateError } from '@/i18n/labels'
 import { useSessionStore } from '@/stores/session'
+
+/** Toasts fire outside React, so they use the i18n instance directly, in the current language. */
+const t = i18n.t.bind(i18n)
 
 /** Query keys in one place, so invalidation stays consistent. */
 export const qk = {
@@ -64,7 +69,7 @@ export function useLogin() {
       qc.clear()
       signIn(s)
       qc.setQueryData(qk.me, s)
-      toast(`Signed in as ${s.user.name}`)
+      toast(t('login.signedInAs', { name: s.user.name }))
     },
   })
 }
@@ -119,21 +124,17 @@ async function watchErp(qc: QueryClient, id: string) {
     const r = await api.requests.get(id).catch(() => null)
     if (!r || r.status === 'approved') continue
     await refreshAll(qc)
-    if (r.status === 'sent') toast.success(`${r.id}: ${r.poNumber} created in Mock ERP`)
-    else if (r.status === 'failed') toast.error(`${r.id}: ERP sync failed`)
+    if (r.status === 'sent') toast.success(t('actions.toasts.poCreated', { id: r.id, po: r.poNumber ?? '' }))
+    else if (r.status === 'failed') toast.error(t('actions.toasts.erpFailed', { id: r.id }))
     return
   }
 }
 
-const ACTION_TOAST: Partial<Record<RequestAction, (r: PurchaseRequest) => string>> = {
-  submit: (r) => `${r.id} sent for manager approval`,
-  approve: (r) => (r.status === 'director' ? `${r.id} moved to director approval` : `${r.id} approved · sending to ERP`),
-  hold: (r) => `${r.id} on hold`,
-  reject: (r) => `${r.id} rejected`,
-  answer: (r) => `${r.id} sent back for review`,
-  resume: (r) => `${r.id} back in review`,
-  retry: (r) => `Retrying ${r.id}`,
-  copy: (r) => `${r.id} created as a draft`,
+function actionToast(action: RequestAction, r: PurchaseRequest | null, id: string): string {
+  if (!r) return t('actions.toasts.delete', { id })
+  if (action === 'approve') return t(r.status === 'director' ? 'actions.toasts.approveDirector' : 'actions.toasts.approve', { id: r.id })
+  if (action === 'delete') return t('actions.toasts.delete', { id })
+  return t(`actions.toasts.${action}`, { id: r.id })
 }
 
 export function useRequestAction() {
@@ -143,10 +144,10 @@ export function useRequestAction() {
       api.requests.act(v.id, v.action, v.comment),
     onSuccess: async (r, v) => {
       await refreshAll(qc)
-      toast(r ? (ACTION_TOAST[v.action]?.(r) ?? 'Done') : `${v.id} deleted`)
+      toast(actionToast(v.action, r, v.id))
       if (r?.status === 'approved') void watchErp(qc, r.id)
     },
-    onError: (e) => toast.error(errorMessage(e)),
+    onError: (e) => toast.error(translateError(e)),
   })
 }
 
@@ -156,7 +157,7 @@ export function useCreateRequest() {
     mutationFn: (v: { input: NewRequestInput; submit: boolean }) => api.requests.create(v.input, v.submit),
     onSuccess: async (r, v) => {
       await refreshAll(qc)
-      toast(v.submit ? `${r.id} sent for manager approval` : `${r.id} saved as a draft`)
+      toast(t(v.submit ? 'actions.toasts.submit' : 'actions.toasts.draftSaved', { id: r.id }))
     },
   })
 }
@@ -182,32 +183,33 @@ function useAdminMutation<V, R>(fn: (v: V) => Promise<R>, message: (r: R, v: V) 
       const m = message(r, v)
       if (m) toast(m)
     },
-    onError: toastErrors ? (e) => toast.error(errorMessage(e)) : undefined,
+    onError: toastErrors ? (e) => toast.error(translateError(e)) : undefined,
   })
 }
 
 export const useCreateUser = () =>
-  useAdminMutation((v: NewUserInput) => api.users.create(v), (u) => `${u.name} added · they can sign in now`, false)
+  useAdminMutation((v: NewUserInput) => api.users.create(v), (u) => t('users.toasts.added', { name: u.name }), false)
 
 export const useSetUserRole = () =>
   useAdminMutation(
     (v: { userId: string; roleId: string; roleName: string }) => api.users.setRole(v.userId, v.roleId),
-    (u, v) => `${u.name} is now ${v.roleName}`,
+    (u, v) => t('users.toasts.roleChanged', { name: u.name, role: v.roleName }),
   )
 
 export const useSetUserActive = () =>
   useAdminMutation(
     (v: { userId: string; active: boolean }) => api.users.setActive(v.userId, v.active),
-    (u) => `${u.name} ${u.active ? 'reactivated' : 'deactivated'}`,
+    (u) => t(u.active ? 'users.toasts.reactivated' : 'users.toasts.deactivated', { name: u.name }),
   )
 
 export const useCreateRole = () =>
-  useAdminMutation((name: string) => api.roles.create(name), (r) => `Role “${r.name}” created`)
+  useAdminMutation((name: string) => api.roles.create(name), (r) => t('roles.toasts.created', { name: r.name }))
 
 export const useSetPermission = () =>
   useAdminMutation(
-    (v: { roleId: string; permission: Permission; on: boolean }) => api.roles.setPermission(v.roleId, v.permission, v.on),
-    (r, v) => `${r.name}: permission ${v.on ? 'added' : 'removed'}`,
+    (v: { roleId: string; permission: Permission; on: boolean; roleName: string }) =>
+      api.roles.setPermission(v.roleId, v.permission, v.on),
+    (_r, v) => t(v.on ? 'roles.toasts.added' : 'roles.toasts.removed', { role: v.roleName }),
   )
 
 export const useUpdateSettings = () =>
@@ -215,15 +217,13 @@ export const useUpdateSettings = () =>
     (patch: Partial<Settings>) => api.settings.update(patch),
     (s, patch) =>
       patch.approvalLimit !== undefined
-        ? `Director approval now needed above ${formatMXN(s.approvalLimit)}`
+        ? t('settings.toasts.limit', { limit: formatMXN(s.approvalLimit) })
         : patch.simulateErpFailure === undefined
           ? ''
-          : patch.simulateErpFailure
-            ? 'ERP failures on: approvals will fail to sync'
-            : 'ERP failures off',
+          : t(patch.simulateErpFailure ? 'settings.toasts.failOn' : 'settings.toasts.failOff'),
   )
 
 export const useSyncErp = () =>
-  useAdminMutation(() => api.erp.sync(), (r) => `Synced ${r.vendors} vendors and ${r.items} items from Mock ERP`)
+  useAdminMutation(() => api.erp.sync(), (r) => t('settings.toasts.synced', { vendors: String(r.vendors), items: String(r.items) }))
 
-export const useResetSampleData = () => useAdminMutation(() => api.settings.resetSampleData(), () => 'All sample data reset')
+export const useResetSampleData = () => useAdminMutation(() => api.settings.resetSampleData(), () => t('settings.toasts.reset'))

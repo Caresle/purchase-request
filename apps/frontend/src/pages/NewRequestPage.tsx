@@ -1,7 +1,7 @@
 import { Eraser, Plus, Save, Send, Trash2 } from 'lucide-react'
 import { useId, useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import { errorMessage } from '@/api'
 import { draftRequestSchema, firstIssue, submitRequestSchema } from '@/api/schemas'
 import { DEPARTMENTS, type Department, type LineItem, type NewRequestInput } from '@/api/types'
 import { IconButton } from '@/components/common/IconButton'
@@ -15,6 +15,7 @@ import { formatMXN, lineSubtotal, requestTotal } from '@/domain/money'
 import { needsDirector } from '@/domain/workflow'
 import { useActor } from '@/hooks/useActor'
 import { useCatalog, useCreateRequest, useSettings, useVendors } from '@/hooks/useApi'
+import { departmentName, translateError } from '@/i18n/labels'
 
 const blankLine = (): LineItem => ({ itemId: null, description: '', quantity: 1, unitPrice: 0 })
 const blankForm = (department: Department): NewRequestInput => ({
@@ -36,6 +37,7 @@ function Field({ label, children, className }: { label: string; children: React.
 }
 
 export function NewRequestPage() {
+  const { t } = useTranslation()
   const actor = useActor()!
   const navigate = useNavigate()
   const vendors = useVendors()
@@ -44,7 +46,8 @@ export function NewRequestPage() {
   const create = useCreateRequest()
   const listId = useId()
   const [form, setForm] = useState<NewRequestInput>(() => blankForm(actor.user.department))
-  const [error, setError] = useState('')
+  // A validation key or an API error; translated when rendered, so it follows a language switch.
+  const [error, setError] = useState<unknown>(null)
 
   const limit = settings.data?.approvalLimit ?? 50_000
   const total = requestTotal(form)
@@ -61,12 +64,12 @@ export function NewRequestPage() {
   const save = (submit: boolean) => {
     const parsed = (submit ? submitRequestSchema : draftRequestSchema).safeParse(form)
     if (!parsed.success) return setError(firstIssue(parsed.error))
-    setError('')
+    setError(null)
     create.mutate(
       { input: form, submit },
       {
         onSuccess: (r) => navigate(`/requests/${r.id}`),
-        onError: (e) => setError(errorMessage(e)),
+        onError: (e) => setError(e),
       },
     )
   }
@@ -77,15 +80,17 @@ export function NewRequestPage() {
 
   return (
     <>
-      <PageTitle>New purchase request</PageTitle>
-      <p className="mb-4 text-muted-foreground">Vendors and items come from Mock ERP.</p>
+      <PageTitle>{t('newRequest.title')}</PageTitle>
+      <p className="mb-4 text-muted-foreground">{t('newRequest.subtitle')}</p>
       <form onSubmit={onSubmit} className="grid gap-4" noValidate>
         <Panel className="grid gap-3 p-4 sm:grid-cols-2">
-          <Field label="What do you need?" className="sm:col-span-2">
-            <Input value={form.title} placeholder="e.g. Safety gloves for line 1" onChange={(e) => set('title', e.target.value)} />
+          <Field label={t('newRequest.what')} className="sm:col-span-2">
+            <Input value={form.title} placeholder={t('newRequest.whatPlaceholder')} onChange={(e) => set('title', e.target.value)} />
           </Field>
           <div className="grid gap-1">
-            <span id="dept-label" className="text-sm text-muted-foreground">Department</span>
+            <span id="dept-label" className="text-sm text-muted-foreground">
+              {t('common.department')}
+            </span>
             <Select value={form.department} onValueChange={(v) => set('department', v as Department)}>
               <SelectTrigger className="w-full" aria-labelledby="dept-label">
                 <SelectValue />
@@ -93,17 +98,19 @@ export function NewRequestPage() {
               <SelectContent>
                 {DEPARTMENTS.map((d) => (
                   <SelectItem key={d} value={d}>
-                    {d}
+                    {departmentName(t, d)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
           <div className="grid gap-1">
-            <span id="vendor-label" className="text-sm text-muted-foreground">Vendor</span>
+            <span id="vendor-label" className="text-sm text-muted-foreground">
+              {t('newRequest.vendor')}
+            </span>
             <Select value={form.vendorId ?? ''} onValueChange={(v) => set('vendorId', v || null)}>
               <SelectTrigger className="w-full" aria-labelledby="vendor-label">
-                <SelectValue placeholder={vendors.isPending ? 'Loading vendors…' : 'Choose a vendor'} />
+                <SelectValue placeholder={t(vendors.isPending ? 'newRequest.loadingVendors' : 'newRequest.chooseVendor')} />
               </SelectTrigger>
               <SelectContent>
                 {vendors.data?.map((v) => (
@@ -114,13 +121,13 @@ export function NewRequestPage() {
               </SelectContent>
             </Select>
           </div>
-          <Field label="Needed by">
+          <Field label={t('newRequest.neededBy')}>
             <Input type="date" value={form.neededBy ?? ''} onChange={(e) => set('neededBy', e.target.value || null)} />
           </Field>
-          <Field label="Justification" className="sm:col-span-2">
+          <Field label={t('newRequest.justification')} className="sm:col-span-2">
             <Textarea
               rows={2}
-              placeholder="Why is this needed?"
+              placeholder={t('newRequest.justificationPlaceholder')}
               value={form.justification}
               onChange={(e) => set('justification', e.target.value)}
             />
@@ -128,15 +135,15 @@ export function NewRequestPage() {
         </Panel>
 
         <Panel className="p-4">
-          <h2 className="mb-2 text-xl font-semibold">Items</h2>
+          <h2 className="mb-2 text-xl font-semibold">{t('newRequest.items')}</h2>
           <datalist id={listId}>
             {catalog.data?.map((c) => <option key={c.id} value={c.name} />)}
           </datalist>
           <div className="mb-1 hidden grid-cols-[minmax(0,1fr)_90px_140px_130px_40px] gap-2 text-sm text-muted-foreground sm:grid">
-            <span>Item</span>
-            <span>Qty</span>
-            <span>Unit price (MXN)</span>
-            <span className="text-right">Subtotal</span>
+            <span>{t('newRequest.item')}</span>
+            <span>{t('newRequest.qty')}</span>
+            <span>{t('newRequest.unitPrice')}</span>
+            <span className="text-right">{t('newRequest.subtotal')}</span>
             <span />
           </div>
           {form.lines.map((l, i) => (
@@ -147,15 +154,15 @@ export function NewRequestPage() {
               <Input
                 className="col-span-3 sm:col-span-1"
                 list={listId}
-                aria-label={`Item ${i + 1}`}
-                placeholder="Search catalog or type an item"
+                aria-label={t('newRequest.itemLabel', { n: i + 1 })}
+                placeholder={t('newRequest.itemPlaceholder')}
                 value={l.description}
                 onChange={(e) => setItem(i, e.target.value)}
               />
               <Input
                 type="number"
                 min={1}
-                aria-label={`Quantity for item ${i + 1}`}
+                aria-label={t('newRequest.qtyLabel', { n: i + 1 })}
                 value={l.quantity || ''}
                 onChange={(e) => setLine(i, { quantity: Number(e.target.value) || 0 })}
               />
@@ -163,16 +170,16 @@ export function NewRequestPage() {
                 type="number"
                 min={0}
                 step="0.01"
-                aria-label={`Unit price for item ${i + 1}`}
-                placeholder="Price"
+                aria-label={t('newRequest.priceLabel', { n: i + 1 })}
+                placeholder={t('newRequest.pricePlaceholder')}
                 value={l.unitPrice || ''}
                 onChange={(e) => setLine(i, { unitPrice: Number(e.target.value) || 0 })}
               />
               <b className="hidden text-right whitespace-nowrap sm:block">{formatMXN(lineSubtotal(l))}</b>
               <IconButton
                 variant="destructive-outline"
-                label="Remove item"
-                ariaLabel={`Remove item ${i + 1}`}
+                label={t('newRequest.remove')}
+                ariaLabel={t('newRequest.removeLabel', { n: i + 1 })}
                 icon={<Trash2 />}
                 disabled={form.lines.length < 2}
                 onClick={() => set('lines', form.lines.filter((_, j) => j !== i))}
@@ -181,48 +188,48 @@ export function NewRequestPage() {
           ))}
           <Button type="button" variant="outline" className="mt-3" onClick={() => set('lines', [...form.lines, blankLine()])}>
             <Plus />
-            Add item
+            {t('newRequest.add')}
           </Button>
           <div className="mt-4 flex flex-wrap items-end justify-between gap-2 border-t pt-3">
             <p className="text-sm" aria-live="polite">
               {needsDirector(form, limit) ? (
-                <Chip className="bg-wait text-wait-foreground">Needs manager + director approval</Chip>
+                <Chip className="bg-wait text-wait-foreground">{t('newRequest.needsDirector')}</Chip>
               ) : (
-                <span className="text-muted-foreground">Manager approval only (up to {formatMXN(limit)})</span>
+                <span className="text-muted-foreground">{t('newRequest.managerOnly', { limit: formatMXN(limit) })}</span>
               )}
             </p>
             <p className="text-right">
-              <span className="text-sm text-muted-foreground">Total</span>
+              <span className="text-sm text-muted-foreground">{t('common.total')}</span>
               <br />
               <b className="text-[28px] tracking-tight">{formatMXN(total)}</b>
             </p>
           </div>
         </Panel>
 
-        {error && (
+        {error != null && (
           <p role="alert" className="text-bad-foreground">
-            {error}
+            {translateError(error, t)}
           </p>
         )}
         <div className="flex flex-wrap gap-2">
           <Button type="submit" disabled={create.isPending}>
             <Send />
-            Submit for approval
+            {t('newRequest.submit')}
           </Button>
           <Button type="button" variant="outline" disabled={create.isPending} onClick={() => save(false)}>
             <Save />
-            Save as draft
+            {t('newRequest.draft')}
           </Button>
           <Button
             type="button"
             variant="outline"
             onClick={() => {
               setForm(blankForm(actor.user.department))
-              setError('')
+              setError(null)
             }}
           >
             <Eraser />
-            Clear form
+            {t('newRequest.clear')}
           </Button>
         </div>
       </form>
