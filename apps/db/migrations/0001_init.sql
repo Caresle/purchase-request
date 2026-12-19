@@ -1,7 +1,7 @@
 create table tbl_pr_roles (
     role_id int identity(1, 1) primary key,
     name varchar(255) not null,
-    is_active bool default true
+    is_active bit not null default 1
 );
 
 create table tbl_pr_users (
@@ -10,7 +10,7 @@ create table tbl_pr_users (
     password text not null,
     email varchar(255) not null unique,
     role_id int not null,
-    is_active bool default true,
+    is_active bit not null default 1,
 
     constraint FK_Users_Roles
         foreign key (role_id)
@@ -40,13 +40,13 @@ create table tbl_pr_permission_roles (
 create table tbl_pr_departments (
     department_id int identity(1, 1) primary key,
     name varchar(255) not null,
-    is_active bool default true
+    is_active bit not null default 1
 );
 
 create table tbl_pr_vendor (
     vendor_id int identity(1, 1) primary key,
     name varchar(255) not null,
-    is_active bool default true
+    is_active bit not null default 1
 );
 
 create table tbl_pr_requests (
@@ -57,8 +57,8 @@ create table tbl_pr_requests (
     description text,
     status varchar(255) not null default 'draft',
     user_id int not null,
-    created_at timestamp default current_timestamp,
-    updated_at timestamp,
+    created_at datetime2 not null default sysdatetime(),
+    updated_at datetime2,
 
     constraint FK_Requests_Departments
         foreign key (department_id)
@@ -95,7 +95,7 @@ create table tbl_pr_translog (
     status varchar(255) not null default 'draft',
     user_id int not null,
     username varchar(255) not null,
-    created_at timestamp default current_timestamp
+    created_at datetime2 not null default sysdatetime()
 );
 
 create table tbl_pr_translog_det (
@@ -105,5 +105,5 @@ create table tbl_pr_translog_det (
     item_name varchar(255) not null,
     qty int not null,
     unit_price float not null default 0,
-    created_at timestamp default current_timestamp
+    created_at datetime2 not null default sysdatetime()
 );
