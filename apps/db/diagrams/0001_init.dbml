@@ -1,0 +1,124 @@
+// Schema after migrations/0001_init.sql
+// Paste into https://dbdiagram.io/d to render.
+
+Project purchase_request {
+  database_type: 'SQL Server'
+  Note: 'Initial schema: users, roles, permissions, catalogs, purchase requests and their transaction log.'
+}
+
+// ---------- Access control ----------
+
+Table tbl_pr_roles {
+  role_id int [pk, increment]
+  name varchar(255) [not null]
+  is_active bit [not null, default: 1]
+}
+
+Table tbl_pr_users {
+  user_id int [pk, increment]
+  username varchar(255) [not null]
+  password text [not null]
+  email varchar(255) [not null, unique]
+  role_id int [not null, ref: > tbl_pr_roles.role_id] // FK_Users_Roles
+  is_active bit [not null, default: 1]
+}
+
+Table tbl_pr_permissions {
+  permission_id int [pk, increment]
+  name varchar(255) [not null]
+  text_key varchar(255) [not null, unique]
+}
+
+Table tbl_pr_permission_roles {
+  permission_role_id int [pk, increment]
+  permission_id int [not null, ref: > tbl_pr_permissions.permission_id] // FK_PermissionRole_Permission
+  role_id int [not null, ref: > tbl_pr_roles.role_id] // FK_PermissionRole_Role
+}
+
+// ---------- Catalogs ----------
+
+Table tbl_pr_departments {
+  department_id int [pk, increment]
+  name varchar(255) [not null]
+  is_active bit [not null, default: 1]
+}
+
+Table tbl_pr_vendor {
+  vendor_id int [pk, increment]
+  name varchar(255) [not null]
+  is_active bit [not null, default: 1]
+}
+
+// ---------- Purchase requests ----------
+
+Table tbl_pr_requests {
+  request_id int [pk, increment]
+  name varchar(255) [not null]
+  department_id int [ref: > tbl_pr_departments.department_id] // FK_Requests_Departments
+  vendor_id int [ref: > tbl_pr_vendor.vendor_id] // FK_Requests_Vendor
+  description text
+  status varchar(255) [not null, default: 'draft']
+  user_id int [not null, ref: > tbl_pr_users.user_id] // FK_Requests_User
+  created_at datetime2 [not null, default: `sysdatetime()`]
+  updated_at datetime2
+}
+
+Table tbl_pr_request_det {
+  request_det_id int [pk, increment]
+  request_id int [not null, ref: > tbl_pr_requests.request_id] // FK_RequestsDet_Request
+  item_name varchar(255) [not null]
+  qty int [not null]
+  unit_price float [not null, default: 0]
+}
+
+// ---------- Transaction log ----------
+// No foreign keys in the migration: rows are snapshots and keep the ids as plain values.
+
+Table tbl_pr_translog {
+  translog_id int [pk, increment]
+  request_id int [not null]
+  name varchar(255) [not null]
+  department_id int
+  vendor_id int
+  description text
+  status varchar(255) [not null, default: 'draft']
+  user_id int [not null]
+  username varchar(255) [not null]
+  created_at datetime2 [not null, default: `sysdatetime()`]
+
+  Note: 'Snapshot of tbl_pr_requests on each change.'
+}
+
+Table tbl_pr_translog_det {
+  translog_det_id int [pk, increment]
+  translog_id int
+  request_id int [not null]
+  item_name varchar(255) [not null]
+  qty int [not null]
+  unit_price float [not null, default: 0]
+  created_at datetime2 [not null, default: `sysdatetime()`]
+
+  Note: 'Snapshot of tbl_pr_request_det lines for a translog entry.'
+}
+
+TableGroup access_control {
+  tbl_pr_roles
+  tbl_pr_users
+  tbl_pr_permissions
+  tbl_pr_permission_roles
+}
+
+TableGroup catalogs {
+  tbl_pr_departments
+  tbl_pr_vendor
+}
+
+TableGroup requests {
+  tbl_pr_requests
+  tbl_pr_request_det
+}
+
+TableGroup transaction_log {
+  tbl_pr_translog
+  tbl_pr_translog_det
+}
