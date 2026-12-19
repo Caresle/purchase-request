@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Purchase requests mockup</title>
+<meta name="claude:search" content="A clickable mockup of an internal purchase request system. Switch between light and dark themes. Sign in as a requester, manager, director or admin to create a request, approve it, reject it, put it on hold and send it to a mock ERP as a purchase order; admins manage users, roles and permissions. It looks like a clean shadcn-style business web app, neutral greys with a teal primary colour, with a login screen, status chips, a dashboard, a request form and an approval inbox. Also called a procurement app, purchase requisition workflow or approval system prototype.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+:root{color-scheme:light;--bg:#ffffff;--ink:#09090b;--mute:#71717a;--zone:#f4f4f5;--line:#e4e4e7;--card:#ffffff;--acc:#0d9488;--pri:#0d9488;--prif:#ffffff;--des:#dc2626;--okb:#f0fdf4;--okf:#15803d;--hob:#fffbeb;--hof:#b45309;--bab:#fef2f2;--baf:#b91c1c;--wab:#eff6ff;--waf:#1d4ed8;--drb:#f4f4f5;--drf:#52525b}
+@media (prefers-color-scheme:dark){:root:not(.t-light):not([data-theme=light]){color-scheme:dark;--bg:#1a1f36;--ink:#eef0fb;--mute:#a3a9c7;--zone:#2a3153;--line:#363e66;--card:#21274a;--acc:#2dd4bf;--pri:#2dd4bf;--prif:#042f2e;--des:#dc2626;--okb:#143a33;--okf:#86efac;--hob:#3d3218;--hof:#fcd34d;--bab:#46202c;--baf:#fca5a5;--wab:#26326e;--waf:#93c5fd;--drb:#2a3153;--drf:#c9cde0}}
+:root[data-theme=dark]:not(.t-light){color-scheme:dark;--bg:#1a1f36;--ink:#eef0fb;--mute:#a3a9c7;--zone:#2a3153;--line:#363e66;--card:#21274a;--acc:#2dd4bf;--pri:#2dd4bf;--prif:#042f2e;--des:#dc2626;--okb:#143a33;--okf:#86efac;--hob:#3d3218;--hof:#fcd34d;--bab:#46202c;--baf:#fca5a5;--wab:#26326e;--waf:#93c5fd;--drb:#2a3153;--drf:#c9cde0}
+:root.t-dark{color-scheme:dark;--bg:#1a1f36;--ink:#eef0fb;--mute:#a3a9c7;--zone:#2a3153;--line:#363e66;--card:#21274a;--acc:#2dd4bf;--pri:#2dd4bf;--prif:#042f2e;--des:#dc2626;--okb:#143a33;--okf:#86efac;--hob:#3d3218;--hof:#fcd34d;--bab:#46202c;--baf:#fca5a5;--wab:#26326e;--waf:#93c5fd;--drb:#2a3153;--drf:#c9cde0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Geist,Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.g{font-family:Geist,Inter,system-ui,sans-serif;letter-spacing:-.025em}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:1px 8px;border-radius:8px;font-size:12px;font-weight:600;white-space:nowrap;border:1px solid color-mix(in srgb,currentColor 22%,transparent)}
+.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.s-draft{background:var(--drb);color:var(--drf)}.s-wait{background:var(--wab);color:var(--waf)}.s-hold{background:var(--hob);color:var(--hof)}.s-ok{background:var(--okb);color:var(--okf)}.s-bad{background:var(--bab);color:var(--baf)}.s-fail{background:var(--bab);color:var(--baf);border:1px dashed currentColor}
+input,select,textarea{font-size:16px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:7px 12px;width:100%;box-shadow:0 1px 2px rgb(0 0 0/.04)}
+input:not([type=checkbox]),select{height:40px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(--pri) 25%,transparent)}
+input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:var(--pri);cursor:pointer;box-shadow:none}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.btn{height:40px;padding:0 14px;border-radius:10px;font-size:14px;font-weight:500;border:1px solid var(--line);background:var(--bg);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;white-space:nowrap;box-shadow:0 1px 2px rgb(0 0 0/.04);transition:background .15s}
+.btn:hover{background:var(--zone)}
+.btn.ghost{border-color:transparent;box-shadow:none;background:transparent}
+.btn.pri,.btn.ok{background:var(--pri);border-color:var(--pri);color:var(--prif)}.btn.pri:hover,.btn.ok:hover{background:color-mix(in srgb,var(--pri) 88%,black)}
+.btn.bad{background:var(--des);border-color:var(--des);color:#fff}.btn.bad:hover{background:color-mix(in srgb,var(--des) 88%,black)}
+.btn.hold{color:var(--hof)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.icon{width:40px;padding:0}.btn.dout{color:var(--des)}.btn.dout:hover{background:var(--bab)}
+.btn svg,[data-view] svg,.ico svg{width:16px;height:16px;flex:none;display:block}
+.tip{position:relative}.tip::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:12px;font-weight:500;padding:4px 8px;border-radius:8px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .12s;z-index:60}
+.tip.tip-l::after{top:50%;left:auto;right:calc(100% + 8px);transform:translateY(-50%)}
+.tip:hover::after,.tip:focus-visible::after{opacity:1}
+.scroll{overflow-x:auto}
+@media(max-width:640px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<div id="app"></div>
+
+<div id="dlg" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
+  <form id="dlgf" class="bg-[var(--card)] border border-[var(--line)] rounded-xl p-5 w-full max-w-[460px]">
+    <h3 id="dlgt" class="text-[22px] font-semibold"></h3>
+    <label for="dlgn" id="dlgl" class="block text-[14px] text-[var(--mute)] mt-3 mb-1"></label>
+    <textarea id="dlgn" rows="3"></textarea>
+    <p id="dlge" class="text-[13px] text-[var(--baf)] mt-1 hidden">This field is required.</p>
+    <div class="flex justify-end gap-2 mt-4">
+      <button type="button" id="dlgc" class="btn">Cancel</button>
+      <button type="submit" id="dlgo" class="btn pri">Confirm</button>
+    </div>
+  </form>
+</div>
+<div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-[var(--ink)] text-[var(--bg)] px-4 py-2 rounded-xl text-[14px] font-medium hidden z-50 max-w-[90vw] text-center"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script>
+{
+const now=Date.now();
+const DEPTS=['Production','Maintenance','IT','Quality','Warehouse','Operations'];
+const VENDORS=['Aceros del Norte','Ferretería Industrial Delta','TecnoRed Soluciones','Papelería Central','Seguridad Industrial Omega'];
+const CATALOG=[['Welding wire 1.2 mm (15 kg spool)',1850],['Nitrile safety gloves (box of 100)',420],['Steel plate 1/4" 4x8 ft',3900],['Laptop 14" i5 16 GB',18500],['24" monitor',3200],['Network switch 24 ports',7600],['Printer paper (box of 10 reams)',980],['Hydraulic oil ISO 68 (19 L)',1650],['Calibration of digital caliper',750],['Pallet jack 2.5 t',8900],['Safety glasses',85],['LED shop light 100 W',1150]];
+const ST={draft:['Draft','s-draft'],submitted:['Waiting for manager','s-wait'],director:['Waiting for director','s-wait'],hold:['On hold','s-hold'],approved:['Approved · sending to ERP','s-ok'],sent:['Sent to ERP','s-ok'],rejected:['Rejected','s-bad'],failed:['ERP sync failed','s-fail']};
+const PERMS=[
+ ['create_request','Create and submit purchase requests','Requests'],
+ ['view_all','See requests from every department','Requests'],
+ ['approve_l1','Approve as manager (level 1)','Approvals'],
+ ['approve_l2','Approve as director (level 2, above the limit)','Approvals'],
+ ['retry_erp','Retry failed ERP syncs','ERP'],
+ ['settings','Change approval rules and ERP settings','Administration'],
+ ['manage_users','Add, edit and deactivate users','Administration'],
+ ['manage_roles','Edit roles and permissions','Administration']];
+const seedRoles=()=>({
+ requester:{name:'Requester',desc:'Employees who ask to buy things',perms:['create_request']},
+ manager:{name:'Manager',desc:'Approves requests from their area',perms:['create_request','view_all','approve_l1']},
+ director:{name:'Director',desc:'Second approval for large amounts',perms:['view_all','approve_l2']},
+ admin:{name:'Admin',desc:'Runs the system',perms:['view_all','retry_erp','settings','manage_users','manage_roles']}});
+const seedUsers=()=>[
+ {id:'u1',name:'Ana Ruiz',email:'ana.ruiz@company.example',dept:'Production',role:'requester',active:true,last:now-2*36e5},
+ {id:'u4',name:'Luis Ortega',email:'luis.ortega@company.example',dept:'Production',role:'manager',active:true,last:now-5*36e5},
+ {id:'u5',name:'Marta Silva',email:'marta.silva@company.example',dept:'Operations',role:'director',active:true,last:now-26*36e5},
+ {id:'u6',name:'Diego Paz',email:'diego.paz@company.example',dept:'IT',role:'admin',active:true,last:now-1*36e5},
+ {id:'u2',name:'Jorge Méndez',email:'jorge.mendez@company.example',dept:'Maintenance',role:'requester',active:true,last:now-20*36e5},
+ {id:'u3',name:'Sofía Herrera',email:'sofia.herrera@company.example',dept:'IT',role:'requester',active:true,last:now-60*36e5},
+ {id:'u7',name:'Carmen Ríos',email:'carmen.rios@company.example',dept:'Warehouse',role:'requester',active:false,last:now-900*36e5}];
+const L=(item,qty,price)=>({item,qty,price});
+const E=(h,who,act,note)=>({t:now-h*36e5,who,act,note:note||''});
+const seed=()=>[
+ {id:'PR-1048',title:'Welding supplies for line 2',dept:'Production',requester:'Ana Ruiz',vendor:'Aceros del Norte',needed:'2027-01-08',just:'Line 2 runs out of wire in about two weeks at the current rate.',lines:[L('Welding wire 1.2 mm (15 kg spool)',12,1850),L('Nitrile safety gloves (box of 100)',6,420)],status:'submitted',log:[E(26,'Ana Ruiz','Created draft'),E(25,'Ana Ruiz','Submitted for approval')]},
+ {id:'PR-1047',title:'Laptops for new quality inspectors',dept:'Quality',requester:'Sofía Herrera',vendor:'TecnoRed Soluciones',needed:'2027-01-15',just:'Two inspectors start on January 12 and need laptops for the inspection software.',lines:[L('Laptop 14" i5 16 GB',3,18500),L('24" monitor',3,3200)],status:'director',log:[E(70,'Sofía Herrera','Created draft'),E(69,'Sofía Herrera','Submitted for approval'),E(30,'Luis Ortega','Approved (manager)','Over the limit, needs director approval.')]},
+ {id:'PR-1046',title:'Hydraulic oil for presses',dept:'Maintenance',requester:'Jorge Méndez',vendor:'Ferretería Industrial Delta',needed:'2026-12-23',just:'Scheduled oil change for presses 3 and 4 during the holiday shutdown.',lines:[L('Hydraulic oil ISO 68 (19 L)',8,1650)],status:'hold',stage:'submitted',log:[E(50,'Jorge Méndez','Created draft'),E(49,'Jorge Méndez','Submitted for approval'),E(20,'Luis Ortega','Put on hold','Can we use the 4 drums left in the warehouse first? Please confirm quantity.')]},
+ {id:'PR-1045',title:'Steel plate for trailer floors',dept:'Production',requester:'Ana Ruiz',vendor:'Aceros del Norte',needed:'2026-12-30',just:'January production plan needs 20 floors.',lines:[L('Steel plate 1/4" 4x8 ft',20,3900)],status:'sent',po:'PO-5231',log:[E(120,'Ana Ruiz','Created draft'),E(119,'Ana Ruiz','Submitted for approval'),E(100,'Luis Ortega','Approved (manager)'),E(80,'Marta Silva','Approved (director)'),E(79.9,'System','Purchase order created in Mock ERP','PO-5231')]},
+ {id:'PR-1044',title:'Network switch for warehouse office',dept:'IT',requester:'Sofía Herrera',vendor:'TecnoRed Soluciones',needed:'2026-12-20',just:'The current switch drops connections several times a day.',lines:[L('Network switch 24 ports',1,7600)],status:'failed',err:'Mock ERP: vendor "TecnoRed Soluciones" is inactive. Purchase order not created.',log:[E(60,'Sofía Herrera','Created draft'),E(59,'Sofía Herrera','Submitted for approval'),E(40,'Luis Ortega','Approved (manager)'),E(39.9,'System','ERP sync failed','Vendor is inactive in the ERP.')]},
+ {id:'PR-1043',title:'Pallet jack for shipping dock',dept:'Warehouse',requester:'Jorge Méndez',vendor:'Ferretería Industrial Delta',needed:'2027-01-05',just:'Replacement for the broken pallet jack.',lines:[L('Pallet jack 2.5 t',2,8900)],status:'rejected',stage:'submitted',log:[E(150,'Jorge Méndez','Created draft'),E(149,'Jorge Méndez','Submitted for approval'),E(130,'Luis Ortega','Rejected','The old one is under warranty. Request a repair first.')]},
+ {id:'PR-1042',title:'Shop lights for area C',dept:'Production',requester:'Ana Ruiz',vendor:'Seguridad Industrial Omega',needed:'2027-01-20',just:'Area C lighting is below the level in the safety audit.',lines:[L('LED shop light 100 W',10,1150),L('Safety glasses',20,85)],status:'draft',log:[E(4,'Ana Ruiz','Created draft')]},
+ {id:'PR-1041',title:'Paper and office supplies',dept:'Production',requester:'Ana Ruiz',vendor:'Papelería Central',needed:'2026-12-12',just:'Monthly office supplies.',lines:[L('Printer paper (box of 10 reams)',2,980)],status:'sent',po:'PO-5224',log:[E(240,'Ana Ruiz','Created draft'),E(239,'Ana Ruiz','Submitted for approval'),E(230,'Luis Ortega','Approved (manager)'),E(229.9,'System','Purchase order created in Mock ERP','PO-5224')]}];
+const blankForm=()=>({title:'',dept:'Production',vendor:'',needed:'',just:'',lines:[L('',1,0)]});
+const fresh=()=>({user:null,view:'dashboard',sel:null,filter:'all',q:'',threshold:50000,failNext:false,seq:1049,po:5232,useq:8,reqs:seed(),users:seedUsers(),roles:seedRoles(),form:blankForm(),loginEmail:'',loginErr:'',addUser:false,page:1,per:5,theme:'system'});
+const S=fresh();
+
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mx=n=>'$'+Math.round(n).toLocaleString('en-US')+' MXN';
+const tot=r=>r.lines.reduce((a,l)=>a+(+l.qty||0)*(+l.price||0),0);
+const fdt=t=>new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+const fd=s=>s?new Date(s+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'—';
+const chip=s=>`<span class="chip ${ST[s][1]}">${ST[s][0]}</span>`;
+const ini=n=>n.split(' ').map(w=>w[0]).slice(0,2).join('');
+const U=()=>S.users.find(u=>u.id===S.user);
+const me=()=>U()?.name||'';
+const roleOf=u=>S.roles[u?.role];
+const can=p=>!!roleOf(U())?.perms.includes(p);
+const whoCan=p=>S.users.filter(u=>u.active&&roleOf(u)?.perms.includes(p)).map(u=>u.name);
+const names=a=>a.length?a.join(' or '):'nobody (no active user has this permission)';
+const find=id=>S.reqs.find(r=>r.id===id);
+const last=r=>r.log[r.log.length-1].t;
+const ic=n=>`<i data-lucide="${n}"></i>`;
+const ICON={submit:'send',delete:'trash-2',answer:'reply',copy:'copy',approve:'check',hold:'pause',reject:'x',resume:'play',retry:'refresh-cw'};
+const TI={dashboard:'house',list:'list',new:'plus',inbox:'inbox',users:'users',roles:'shield',settings:'settings'};
+const card='bg-[var(--card)] border border-[var(--line)] rounded-xl shadow-sm';
+
+function inbox(){
+  return S.reqs.filter(r=>
+    (can('approve_l1')&&r.requester!==me()&&(r.status==='submitted'||(r.status==='hold'&&r.stage==='submitted')))||
+    (can('approve_l2')&&r.requester!==me()&&(r.status==='director'||(r.status==='hold'&&r.stage==='director')))||
+    (can('retry_erp')&&r.status==='failed')||
+    (r.requester===me()&&r.status==='hold'));
+}
+const showInbox=()=>can('approve_l1')||can('approve_l2')||can('retry_erp')||inbox().length>0;
+const visible=()=>can('view_all')?S.reqs:S.reqs.filter(r=>r.requester===me());
+function allowed(v){return {new:can('create_request'),inbox:showInbox(),users:can('manage_users'),roles:can('manage_roles'),settings:can('settings')}[v]??true}
+
+function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('hidden');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.add('hidden'),2800)}
+let dlgCb=null,dlgReq=false;
+function ask(title,label,okText,required,cb){
+  $('dlgt').textContent=title;$('dlgl').textContent=label;$('dlgo').textContent=okText;$('dlgn').value='';
+  $('dlge').classList.add('hidden');dlgCb=cb;dlgReq=required;$('dlg').classList.replace('hidden','flex');$('dlgn').focus();
+}
+function closeDlg(){$('dlg').classList.replace('flex','hidden');dlgCb=null}
+
+function log(r,act,note,who){r.log.push({t:Date.now(),who:who||me(),act,note:note||''})}
+function sendErp(r){
+  setTimeout(()=>{
+    if(r.status!=='approved')return;
+    if(S.failNext){r.status='failed';r.err='Mock ERP: request timed out after 30 s. Purchase order not created.';log(r,'ERP sync failed','Timeout from Mock ERP.','System')}
+    else{r.status='sent';r.po='PO-'+(S.po++);r.err='';log(r,'Purchase order created in Mock ERP',r.po,'System')}
+    render();toast(r.status==='sent'?`${r.id}: ${r.po} created in Mock ERP`:`${r.id}: ERP sync failed`);
+  },1400);
+}
+function act(id,a){
+  const r=find(id);if(!r)return;
+  const go=msg=>{render();toast(msg)};
+  if(a==='submit'){r.status='submitted';log(r,'Submitted for approval');return go(`${r.id} sent for manager approval`)}
+  if(a==='delete'){S.reqs=S.reqs.filter(x=>x!==r);S.view='list';S.sel=null;return go(`${r.id} deleted`)}
+  if(a==='approve'){
+    if(r.status==='submitted'&&tot(r)>S.threshold){r.status='director';log(r,'Approved (manager)','Over the limit, needs director approval.');return go(`${r.id} moved to director approval`)}
+    log(r,r.status==='director'?'Approved (director)':'Approved (manager)');r.status='approved';sendErp(r);return go(`${r.id} approved · sending to ERP`)
+  }
+  if(a==='retry'){r.status='approved';log(r,'Retried ERP sync');sendErp(r);return go(`Retrying ${r.id}`)}
+  if(a==='resume'){r.status=r.stage;log(r,'Resumed review');return go(`${r.id} back in review`)}
+  if(a==='copy'){
+    const c={...structuredClone(r),id:'PR-'+(S.seq++),status:'draft',po:'',err:'',stage:'',log:[]};
+    c.title=r.title+' (copy)';log(c,'Created draft',`Copied from ${r.id}`);S.reqs.unshift(c);S.sel=c.id;return go(`${c.id} created as a draft`)
+  }
+  const dl={reject:['Reject request','Reason for rejecting (the requester sees this)','Reject'],hold:['Put on hold','What do you need from the requester?','Put on hold'],answer:['Answer and send back','Your answer for the approver','Send answer']}[a];
+  ask(dl[0],dl[1],dl[2],true,note=>{
+    if(a==='reject'){r.stage=r.status;r.status='rejected';log(r,'Rejected',note);go(`${r.id} rejected`)}
+    if(a==='hold'){r.stage=r.status;r.status='hold';log(r,'Put on hold',note);go(`${r.id} on hold`)}
+    if(a==='answer'){r.status=r.stage;log(r,'Answered and sent back',note);go(`${r.id} sent back for review`)}
+  });
+}
+function actions(r){
+  const b=(a,l,c)=>`<button class="btn ${c||''}" data-act="${a}" data-id="${r.id}">${ic(ICON[a])}${l}</button>`;
+  const s=r.status,own=r.requester===me();let out='';
+  if(own){
+    if(s==='draft'&&can('create_request'))out+=b('submit','Submit for approval','pri')+b('delete','Delete draft','bad');
+    if(s==='hold')out+=b('answer','Answer and send back','pri');
+    if(s==='rejected'&&can('create_request'))out+=b('copy','Copy as new draft');
+  }
+  if(!own&&((can('approve_l1')&&s==='submitted')||(can('approve_l2')&&s==='director')))out+=b('approve','Approve','ok')+b('hold','Put on hold','hold')+b('reject','Reject','bad');
+  if(!own&&s==='hold'&&((can('approve_l1')&&r.stage==='submitted')||(can('approve_l2')&&r.stage==='director')))out+=b('resume','Resume review','pri')+b('reject','Reject','bad');
+  if(can('retry_erp')&&s==='failed')out+=b('retry','Retry ERP sync','pri');
+  return out;
+}
+function hint(r){
+  const s=r.status;
+  if(s==='draft')return `Only ${esc(r.requester)} can submit this draft.`;
+  if(s==='submitted')return `Waiting for ${esc(names(whoCan('approve_l1')))}. Sign in as them to act on it.`;
+  if(s==='director')return `Waiting for ${esc(names(whoCan('approve_l2')))}. Sign in as them to act on it.`;
+  if(s==='hold')return `${esc(r.requester)} can answer, or the approver can resume the review.`;
+  if(s==='failed')return `${esc(names(whoCan('retry_erp')))} can retry the sync.`;
+  if(s==='approved')return 'Creating the purchase order in Mock ERP…';
+  return '';
+}
+function stepper(r){
+  const big=tot(r)>S.threshold;
+  const steps=['Draft','Submitted','Manager approval',...(big?['Director approval']:[]),'Purchase order in ERP'];
+  const erp=steps.length-1,idx={submitted:2,director:3};
+  let cur,mode='cur';
+  switch(r.status){
+    case 'draft':cur=0;break;case 'submitted':cur=2;break;case 'director':cur=3;break;
+    case 'hold':cur=idx[r.stage];mode='hold';break;case 'rejected':cur=idx[r.stage];mode='bad';break;
+    case 'approved':cur=erp;break;case 'failed':cur=erp;mode='bad';break;case 'sent':cur=erp+1;break;
+  }
+  return `<ol class="grid gap-2" style="grid-template-columns:repeat(${steps.length},minmax(0,1fr))">${steps.map((s,i)=>{
+    const done=i<cur,on=i===cur;
+    const bar=done?'bg-[var(--okf)]':on?(mode==='hold'?'bg-[var(--hof)]':mode==='bad'?'bg-[var(--baf)]':'bg-[var(--acc)]'):'bg-[var(--line)]';
+    const tx=on?'text-[var(--ink)] font-semibold':done?'text-[var(--ink)]':'text-[var(--mute)]';
+    const note=on?(mode==='hold'?' · on hold':mode==='bad'?(r.status==='failed'?' · failed':' · rejected'):' · now'):'';
+    return `<li><div class="h-[6px] rounded-full ${bar}"></div><p class="text-[13px] mt-1.5 leading-tight ${tx}">${s}${note}</p></li>`}).join('')}</ol>`;
+}
+
+/* ---------- Login ---------- */
+function vLogin(){
+  const demo=S.users;
+  return `<div class="min-h-screen grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+  <section class="bg-[#161b33] text-white border-r border-[var(--line)] px-6 sm:px-10 py-10 flex flex-col justify-between gap-8">
+    <div><p class="g text-[18px] font-semibold opacity-90">Company Purchasing</p>
+    <h1 class="text-[40px] sm:text-[52px] leading-[1.05] font-semibold tracking-tight mt-6 max-w-[12ch]">Purchase requests</h1>
+    <p class="text-white/85 mt-3 max-w-[40ch]">Ask for what you need, get it approved and turned into a purchase order in the ERP.</p></div>
+    <ol class="grid gap-3 max-w-[420px]">${[['Request','An employee lists the items, vendor and date'],['Approve','The manager approves; large amounts also go to the director'],['Purchase order','The ERP gets the purchase order automatically']].map((s,i)=>`
+      <li class="flex gap-3 items-start bg-white/5 border border-white/10 rounded-xl p-3"><span class="g w-9 h-9 shrink-0 rounded-full bg-[#2dd4bf] text-[#042f2e] font-semibold grid place-items-center">${i+1}</span><span><b>${s[0]}</b><br><span class="text-white/80 text-[14px]">${s[1]}</span></span></li>`).join('')}</ol>
+    <p class="text-white/70 text-[13px]">Clickable mockup · sample data</p>
+  </section>
+  <section class="relative px-6 sm:px-10 py-14 flex flex-col justify-center">
+    <button id="theme" class="btn icon tip tip-l absolute top-4 right-4" data-tip="${themeTip()}" aria-label="${themeTip()}">${ic(themeIcon())}</button>
+    <div class="w-full max-w-[440px] mx-auto">
+      <h2 class="text-[30px] leading-[1.1] font-semibold">Sign in</h2>
+      <p class="text-[var(--mute)] mb-5">Use your work email.</p>
+      <form id="login" class="grid gap-3">
+        <label><span class="text-[14px] text-[var(--mute)]">Email</span><input id="login-email" type="email" autocomplete="username" value="${esc(S.loginEmail)}" placeholder="name@company.example"></label>
+        <label><span class="text-[14px] text-[var(--mute)]">Password</span><input id="login-pass" type="password" autocomplete="current-password" placeholder="Any password works in this mockup"></label>
+        <p id="login-err" class="text-[14px] text-[var(--baf)] ${S.loginErr?'':'hidden'}">${esc(S.loginErr)}</p>
+        <button class="btn pri w-full" type="submit">${ic('log-in')}Sign in</button>
+        <p class="text-[14px] text-[var(--mute)] text-center">Forgot your password? Ask your system admin.</p>
+      </form>
+      <div class="mt-8 pt-5 border-t border-[var(--line)]">
+        <h3 class="text-[18px] font-semibold">Demo accounts</h3>
+        <p class="text-[14px] text-[var(--mute)] mb-3">Tap one to sign in as that person.</p>
+        <div class="grid gap-2">${demo.map(u=>`<button data-login="${u.id}" class="flex items-center gap-3 text-left ${card} p-2.5 hover:bg-[var(--zone)] ${u.active?'':'opacity-60'}">
+          <span class="g w-10 h-10 shrink-0 rounded-full bg-[var(--zone)] text-[var(--acc)] font-semibold grid place-items-center">${ini(u.name)}</span>
+          <span class="flex-1"><b>${esc(u.name)}</b> <span class="text-[var(--mute)] text-[14px]">· ${esc(roleOf(u)?.name||'No role')}</span><br><span class="text-[13px] text-[var(--mute)]">${esc(u.email)}</span></span>
+          ${u.active?'':'<span class="chip s-draft">Inactive</span>'}</button>`).join('')}</div>
+      </div>
+    </div>
+  </section></div>`;
+}
+function signIn(u){
+  if(!u){S.loginErr='No account with that email.';render();return}
+  if(!u.active){S.loginErr=`${u.name}'s account is deactivated. Ask your system admin.`;S.loginEmail=u.email;render();return}
+  S.user=u.id;u.last=Date.now();S.loginErr='';S.loginEmail='';S.view='dashboard';S.sel=null;S.filter='all';S.q='';render();scrollTo(0,0);toast(`Signed in as ${u.name}`);
+}
+function signOut(){const e=U()?.email||'';S.user=null;S.loginEmail=e;S.loginErr='';render();scrollTo(0,0)}
+
+/* ---------- Shell ---------- */
+function shell(body){
+  const u=U(),n=inbox().length;
+  const tabs=[['dashboard','Home'],['list',can('view_all')?'All requests':'My requests'],
+    ...(can('create_request')?[['new','New request']]:[]),
+    ...(showInbox()?[['inbox','Inbox']]:[]),
+    ...(can('manage_users')?[['users','Users']]:[]),
+    ...(can('manage_roles')?[['roles','Roles & permissions']]:[]),
+    ...(can('settings')?[['settings','Settings']]:[])];
+  const cur=S.view==='detail'?'list':S.view;
+  return `<header class="border-b border-[var(--line)] bg-[var(--bg)]">
+    <div class="max-w-[1240px] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+      <div class="flex items-center gap-2 h-12"><span class="w-8 h-8 rounded-[10px] bg-[var(--pri)] text-[var(--prif)] grid place-items-center text-[13px] font-bold">PR</span><span class="font-semibold tracking-tight">Purchase requests</span></div>
+      <nav class="order-last lg:order-none w-full lg:w-auto lg:flex-1 flex gap-1 overflow-x-auto pb-1 lg:pb-0">${tabs.map(([v,l])=>`<button data-view="${v}" class="h-9 px-3 rounded-[10px] text-[14px] font-medium whitespace-nowrap inline-flex items-center gap-2 ${cur===v?'bg-[var(--zone)] text-[var(--ink)]':'text-[var(--mute)] hover:text-[var(--ink)] hover:bg-[var(--zone)]'}">${ic(TI[v])}${l}${v==='inbox'&&n?` <span class="ml-1 inline-grid place-items-center min-w-[20px] h-5 px-1.5 rounded-[10px] text-[12px] font-semibold bg-[var(--pri)] text-[var(--prif)]">${n}</span>`:''}</button>`).join('')}</nav>
+      <div class="ml-auto flex items-center gap-2">
+        <span class="w-8 h-8 shrink-0 rounded-full bg-[var(--zone)] border border-[var(--line)] text-[13px] font-semibold grid place-items-center">${ini(u.name)}</span>
+        <span class="leading-tight hidden sm:block"><span class="text-[14px] font-medium">${esc(u.name)}</span><br><span class="text-[13px] text-[var(--mute)]">${esc(roleOf(u)?.name||'No role')} · ${esc(u.dept)}</span></span>
+        <button id="theme" class="btn ghost icon tip" data-tip="${themeTip()}" aria-label="${themeTip()}">${ic(themeIcon())}</button>
+        <button id="switch" class="btn ghost icon tip" data-tip="Switch user" aria-label="Switch user">${ic('repeat')}</button>
+        <button id="logout" class="btn icon tip" data-tip="Sign out" aria-label="Sign out">${ic('log-out')}</button>
+      </div>
+    </div>
+  </header>
+  <main class="max-w-[1240px] mx-auto px-4 sm:px-6 py-6">${body}</main>
+  <footer class="max-w-[1240px] mx-auto px-4 sm:px-6 pb-8 text-[13px] text-[var(--mute)]">Clickable mockup · sample data · ERP: Mock ERP</footer>`;
+}
+
+/* ---------- Home ---------- */
+function vDashboard(){
+  const R=visible(),u=U();
+  const wait=R.filter(r=>r.status==='submitted'||r.status==='director');
+  const hold=R.filter(r=>r.status==='hold');
+  const sent=R.filter(r=>r.status==='sent'||r.status==='approved');
+  const fail=R.filter(r=>r.status==='failed');
+  const n=inbox().length;
+  const k=(l,v,s,c)=>`<div class="${card} p-4"><p class="text-[14px] text-[var(--mute)]">${l}</p><p class="g text-[34px] leading-tight font-semibold ${c||''}">${v}</p><p class="text-[13px] text-[var(--mute)]">${s}</p></div>`;
+  const byDept=DEPTS.map(d=>[d,sent.filter(r=>r.dept===d).reduce((a,r)=>a+tot(r),0)]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]);
+  const max=Math.max(1,...byDept.map(x=>x[1]));
+  const byStatus=Object.keys(ST).map(s=>[s,R.filter(r=>r.status===s).length]).filter(x=>x[1]);
+  const maxS=Math.max(1,...byStatus.map(x=>x[1]));
+  const acts=R.flatMap(r=>r.log.map(e=>({...e,id:r.id}))).sort((a,b)=>b.t-a.t).slice(0,7);
+  const quick=[...(can('create_request')?[['new',ic('plus')+'New request','pri']]:[]),...(n?[['inbox',ic('inbox')+`Open inbox (${n})`,'']]:[]),...(can('manage_users')?[['users',ic('users')+'Manage users','']]:[])];
+  return `<p class="text-[15px] text-[var(--mute)]">Good to see you, ${esc(u.name.split(' ')[0])}</p>
+  <div class="flex flex-wrap items-end justify-between gap-3 mb-5">
+    <h1 class="text-[30px] sm:text-[36px] leading-[1.1] font-semibold max-w-[28ch]">${n?`${n} item${n===1?'':'s'} need${n===1?'s':''} your attention`:`${wait.length} request${wait.length===1?'':'s'} waiting for approval`}</h1>
+    <div class="flex flex-wrap gap-2">${quick.map(q=>`<button class="btn ${q[2]}" data-view="${q[0]}">${q[1]}</button>`).join('')}</div>
+  </div>
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+    ${k('Waiting for approval',wait.length,'Manager or director')}
+    ${k('On hold',hold.length,'Waiting for more info','text-[var(--hof)]')}
+    ${k('Sent to ERP',sent.length,mx(sent.reduce((a,r)=>a+tot(r),0)))}
+    ${k('ERP issues',fail.length,'Need a retry',fail.length?'text-[var(--baf)]':'')}
+  </div>
+  <div class="grid lg:grid-cols-2 gap-4">
+    <section class="bg-[var(--card)] border border-[var(--line)] rounded-xl shadow-sm p-5"><h3 class="text-[20px] font-semibold mb-3">${can('view_all')?'Requests':'My requests'} by status</h3>
+      ${byStatus.length?byStatus.map(([s,c])=>`<div class="grid grid-cols-[minmax(0,11em)_minmax(0,1fr)_2em] items-center gap-3 py-1.5"><span>${chip(s)}</span><div class="h-[10px] rounded-full bg-[var(--acc)]" style="width:${c/maxS*100}%"></div><b class="text-right">${c}</b></div>`).join(''):'<p class="text-[var(--mute)]">No requests yet.</p>'}
+    </section>
+    <section class="bg-[var(--card)] border border-[var(--line)] rounded-xl shadow-sm p-5"><h3 class="text-[20px] font-semibold mb-3">Spending sent to ERP, by department</h3>
+      ${byDept.length?byDept.map(([d,v])=>`<div class="py-1.5"><div class="flex justify-between text-[14px]"><span>${d}</span><b>${mx(v)}</b></div><div class="h-[10px] rounded-full bg-[var(--acc)] mt-1" style="width:${v/max*100}%"></div></div>`).join(''):'<p class="text-[var(--mute)]">Nothing sent yet.</p>'}
+    </section>
+  </div>
+  <section class="mt-4 ${card} p-5"><h3 class="text-[20px] font-semibold mb-2">Recent activity</h3>
+    ${acts.length?`<ul class="divide-y divide-[var(--line)]">${acts.map(e=>`<li class="py-2.5 flex flex-wrap gap-x-3 gap-y-0.5 items-baseline"><button class="font-semibold text-[var(--acc)]" data-open="${e.id}">${e.id}</button><span>${esc(e.who)} · ${esc(e.act)}</span><span class="text-[13px] text-[var(--mute)] ml-auto">${fdt(e.t)}</span></li>`).join('')}</ul>`:'<p class="text-[var(--mute)]">Nothing yet.</p>'}
+  </section>`;
+}
+
+/* ---------- Requests ---------- */
+function rowsTable(list,empty){
+  if(!list.length)return `<p class="text-[var(--mute)] py-8 text-center bg-[var(--zone)] rounded-xl">${empty}</p>`;
+  return `<div class="${card} overflow-hidden"><table class="stack w-full text-left">
+  <thead class="bg-[var(--zone)] text-[14px]"><tr><th class="p-3">Request</th><th class="p-3">Department</th><th class="p-3">Requester</th><th class="p-3 text-right">Total</th><th class="p-3">Status</th><th class="p-3">Updated</th></tr></thead>
+  <tbody class="divide-y divide-[var(--line)]">${list.map(r=>`<tr class="hover:bg-[var(--zone)] cursor-pointer px-3 sm:px-0" data-open="${r.id}">
+    <td class="sm:p-3"><b>${r.id}</b><br class="hidden sm:inline"> <span class="text-[var(--mute)] sm:text-[var(--ink)]">${esc(r.title)}</span></td>
+    <td class="sm:p-3">${esc(r.dept)}</td><td class="sm:p-3">${esc(r.requester)}</td>
+    <td class="sm:p-3 sm:text-right font-semibold whitespace-nowrap">${mx(tot(r))}</td>
+    <td class="sm:p-3">${chip(r.status)}</td><td class="sm:p-3 text-[14px] text-[var(--mute)] whitespace-nowrap">${fdt(last(r))}</td></tr>`).join('')}</tbody></table></div>`;
+}
+const fMatch=(k,r)=>k==='all'||(k==='wait'?['submitted','director'].includes(r.status):k==='sent'?['sent','approved'].includes(r.status):r.status===k);
+function filtered(){const q=S.q.toLowerCase();return visible().filter(r=>fMatch(S.filter,r)).filter(r=>!q||(r.id+' '+r.title+' '+r.vendor+' '+r.requester).toLowerCase().includes(q)).sort((a,b)=>last(b)-last(a))}
+const FILTERS=[['all','All statuses'],['draft','Draft'],['wait','Waiting for approval'],['hold','On hold'],['rejected','Rejected'],['sent','Sent to ERP'],['failed','ERP sync failed']];
+function rowsBlock(){
+  const list=filtered(),n=list.length,per=S.per,pages=Math.max(1,Math.ceil(n/per));
+  if(S.page>pages)S.page=pages;
+  const p=S.page,from=(p-1)*per,shown=list.slice(from,from+per);
+  if(!n)return rowsTable(shown,'No requests match. Try another status or search.');
+  const nums=Array.from({length:pages},(_,i)=>i+1);
+  return rowsTable(shown,'')+`<div class="flex flex-wrap items-center justify-between gap-3 mt-3 text-[14px]">
+    <p class="text-[var(--mute)]">Showing <b class="text-[var(--ink)]">${from+1}–${Math.min(from+per,n)}</b> of <b class="text-[var(--ink)]">${n}</b> requests</p>
+    <div class="flex flex-wrap items-center gap-2">
+      <label class="flex items-center gap-2 text-[var(--mute)] whitespace-nowrap">Rows per page <select id="per" class="!w-[76px]">${[5,10,20].map(x=>`<option ${x===per?'selected':''}>${x}</option>`).join('')}</select></label>
+      <button class="btn icon tip" data-page="${p-1}" data-tip="Previous page" aria-label="Previous page" ${p<=1?'disabled':''}>${ic('chevron-left')}</button>
+      ${nums.map(i=>`<button class="btn icon ${i===p?'pri':''}" data-page="${i}" aria-label="Page ${i}" ${i===p?'aria-current="page"':''}>${i}</button>`).join('')}
+      <button class="btn icon tip" data-page="${p+1}" data-tip="Next page" aria-label="Next page" ${p>=pages?'disabled':''}>${ic('chevron-right')}</button>
+    </div></div>`;
+}
+function vList(){
+  const R=visible();
+  return `<div class="flex flex-wrap items-end justify-between gap-3 mb-4">
+    <h1 class="text-[30px] leading-[1.1] font-semibold">${can('view_all')?'All requests':'My requests'}</h1>
+    ${can('create_request')?'<button class="btn pri" data-view="new">'+ic('plus')+'New request</button>':''}</div>
+  <div class="flex flex-wrap gap-2 mb-4">
+    <div class="relative flex-1 min-w-[220px]"><span class="ico absolute left-3 top-1/2 -translate-y-1/2 text-[var(--mute)] pointer-events-none">${ic('search')}</span>
+      <input id="q" class="!pl-9" placeholder="Search by ID, title, vendor or requester" value="${esc(S.q)}" aria-label="Search requests"></div>
+    <select id="fsel" class="!w-full sm:!w-[240px]" aria-label="Filter by status">${FILTERS.map(([k,l])=>`<option value="${k}" ${S.filter===k?'selected':''}>${l} (${R.filter(r=>fMatch(k,r)).length})</option>`).join('')}</select>
+  </div>
+  <div id="rows">${rowsBlock()}</div>`;
+}
+function vInbox(){
+  const list=inbox();
+  const parts=[can('approve_l1')&&'requests waiting for your manager approval',can('approve_l2')&&`requests over ${mx(S.threshold)} waiting for director approval`,can('retry_erp')&&'approved requests that failed to reach the ERP','your requests that an approver put on hold'].filter(Boolean);
+  return `<h1 class="text-[30px] leading-[1.1] font-semibold">Inbox</h1><p class="text-[var(--mute)] mb-4">Shows ${parts.join(', ')}.</p>
+  ${list.length?`<div class="grid gap-3">${list.map(r=>`<article class="${card} p-4">
+    <div class="flex flex-wrap items-start justify-between gap-2"><div><button class="font-semibold text-[var(--acc)]" data-open="${r.id}">${r.id}</button> <b>${esc(r.title)}</b>
+    <p class="text-[14px] text-[var(--mute)]">${esc(r.requester)} · ${esc(r.dept)} · ${esc(r.vendor)} · needed by ${fd(r.needed)}</p></div>
+    <div class="text-right"><p class="g text-[22px] font-semibold">${mx(tot(r))}</p>${chip(r.status)}</div></div>
+    ${r.status==='hold'||r.status==='failed'?`<p class="mt-2 text-[14px] bg-[var(--zone)] rounded-xl p-2.5">${esc(r.status==='failed'?r.err:r.log.filter(e=>e.act==='Put on hold').pop()?.note)}</p>`:`<p class="mt-2 text-[14px]">${esc(r.just)}</p>`}
+    <div class="flex flex-wrap gap-2 mt-3">${actions(r)}<button class="btn icon tip" data-tip="Open request" aria-label="Open request" data-open="${r.id}">${ic('arrow-up-right')}</button></div></article>`).join('')}</div>`
+  :`<p class="text-[var(--mute)] py-10 text-center bg-[var(--zone)] rounded-xl">Nothing waiting. You're all caught up.</p>`}`;
+}
+function vDetail(){
+  const r=find(S.sel);
+  if(!r||(!can('view_all')&&r.requester!==me())){S.view='list';return vList()}
+  const a=actions(r),h=hint(r);
+  return `<button class="text-[var(--acc)] font-semibold mb-3 min-h-[44px]" data-view="list">← Back to requests</button>
+  <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
+    <div><p class="text-[var(--mute)]">${r.id} · ${esc(r.dept)}</p><h1 class="text-[30px] leading-[1.1] font-semibold">${esc(r.title)}</h1></div>
+    <div class="text-right"><p class="g text-[30px] font-semibold leading-tight">${mx(tot(r))}</p>${chip(r.status)}</div>
+  </div>
+  <section class="bg-[var(--card)] border border-[var(--line)] rounded-xl shadow-sm p-4 mb-4">${stepper(r)}
+    ${r.status==='sent'?`<p class="mt-3 text-[15px]">Purchase order <b>${esc(r.po)}</b> created in Mock ERP.</p>`:''}
+    ${r.status==='failed'?`<p class="mt-3 text-[15px] text-[var(--baf)]">${esc(r.err)}</p>`:''}
+    ${a?`<div class="flex flex-wrap gap-2 mt-4">${a}</div>`:h?`<p class="mt-3 text-[14px] text-[var(--mute)]">${h}</p>`:''}
+  </section>
+  <div class="grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-4">
+    <div class="grid gap-4 content-start">
+      <section class="${card} p-4">
+        <dl class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-[14px]">
+          <div><dt class="text-[var(--mute)]">Requester</dt><dd class="font-semibold">${esc(r.requester)}</dd></div>
+          <div><dt class="text-[var(--mute)]">Vendor</dt><dd class="font-semibold">${esc(r.vendor)}</dd></div>
+          <div><dt class="text-[var(--mute)]">Needed by</dt><dd class="font-semibold">${fd(r.needed)}</dd></div>
+          <div><dt class="text-[var(--mute)]">ERP</dt><dd class="font-semibold">Mock ERP</dd></div>
+        </dl>
+        <p class="mt-3 text-[14px] text-[var(--mute)]">Justification</p><p>${esc(r.just)||'—'}</p>
+      </section>
+      <section class="${card} overflow-hidden scroll">
+        <table class="w-full text-left"><thead class="bg-[var(--zone)] text-[14px]"><tr><th class="p-3">Item</th><th class="p-3 text-right">Qty</th><th class="p-3 text-right">Unit price</th><th class="p-3 text-right">Subtotal</th></tr></thead>
+        <tbody class="divide-y divide-[var(--line)]">${r.lines.map(l=>`<tr><td class="p-3">${esc(l.item)}</td><td class="p-3 text-right">${+l.qty}</td><td class="p-3 text-right whitespace-nowrap">${mx(l.price)}</td><td class="p-3 text-right whitespace-nowrap font-semibold">${mx(l.qty*l.price)}</td></tr>`).join('')}
+        <tr><td class="p-3 font-semibold" colspan="3">Total</td><td class="p-3 text-right font-semibold whitespace-nowrap">${mx(tot(r))}</td></tr></tbody></table>
+      </section>
+    </div>
+    <section class="${card} p-4 content-start">
+      <h3 class="text-[20px] font-semibold mb-2">History</h3>
+      <ol class="border-l-2 border-[var(--line)] ml-1.5">${r.log.slice().reverse().map(e=>`<li class="pl-4 pb-4 relative"><span class="absolute -left-[7px] top-1.5 w-3 h-3 rounded-full ${e.who==='System'?'bg-[var(--mute)]':'bg-[var(--acc)]'}"></span>
+        <p class="font-semibold leading-snug">${esc(e.act)}</p><p class="text-[13px] text-[var(--mute)]">${esc(e.who)} · ${fdt(e.t)}</p>${e.note?`<p class="text-[14px] mt-1 bg-[var(--zone)] rounded-xl px-2.5 py-1.5">${esc(e.note)}</p>`:''}</li>`).join('')}</ol>
+    </section>
+  </div>`;
+}
+
+/* ---------- New request ---------- */
+function vNew(){
+  const f=S.form;
+  return `<h1 class="text-[30px] leading-[1.1] font-semibold">New purchase request</h1>
+  <p class="text-[var(--mute)] mb-4">Vendors and items come from Mock ERP (last sync today, 9:00).</p>
+  <form id="nf" class="grid gap-4">
+    <section class="${card} p-4 grid sm:grid-cols-2 gap-3">
+      <label class="sm:col-span-2"><span class="text-[14px] text-[var(--mute)]">What do you need?</span><input id="f-title" data-f="title" value="${esc(f.title)}" placeholder="e.g. Safety gloves for line 1"></label>
+      <label><span class="text-[14px] text-[var(--mute)]">Department</span><select id="f-dept" data-f="dept">${DEPTS.map(d=>`<option ${f.dept===d?'selected':''}>${d}</option>`).join('')}</select></label>
+      <label><span class="text-[14px] text-[var(--mute)]">Vendor</span><select id="f-vendor" data-f="vendor"><option value="">Choose a vendor</option>${VENDORS.map(v=>`<option ${f.vendor===v?'selected':''}>${v}</option>`).join('')}</select></label>
+      <label><span class="text-[14px] text-[var(--mute)]">Needed by</span><input id="f-needed" type="date" data-f="needed" value="${esc(f.needed)}"></label>
+      <label class="sm:col-span-2"><span class="text-[14px] text-[var(--mute)]">Justification</span><textarea id="f-just" rows="2" data-f="just" placeholder="Why is this needed?">${esc(f.just)}</textarea></label>
+    </section>
+    <section class="${card} p-4">
+      <h3 class="text-[20px] font-semibold mb-2">Items</h3>
+      <datalist id="cat">${CATALOG.map(c=>`<option value="${esc(c[0])}">`).join('')}</datalist>
+      <div class="hidden sm:grid grid-cols-[minmax(0,1fr)_90px_140px_130px_44px] gap-2 text-[14px] text-[var(--mute)] mb-1"><span>Item</span><span>Qty</span><span>Unit price (MXN)</span><span class="text-right">Subtotal</span><span></span></div>
+      ${f.lines.map((l,i)=>`<div class="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_44px] sm:grid-cols-[minmax(0,1fr)_90px_140px_130px_44px] gap-2 items-center py-1.5 border-b border-[var(--line)] sm:border-0">
+        <input id="l-item-${i}" class="col-span-3 sm:col-span-1" list="cat" data-l="${i}" data-k="item" value="${esc(l.item)}" placeholder="Search catalog or type an item">
+        <input id="l-qty-${i}" type="number" min="1" data-l="${i}" data-k="qty" value="${+l.qty}" aria-label="Quantity">
+        <input id="l-price-${i}" type="number" min="0" step="0.01" data-l="${i}" data-k="price" value="${+l.price||''}" aria-label="Unit price" placeholder="Price">
+        <b id="l-sub-${i}" class="hidden sm:block text-right whitespace-nowrap"></b>
+        <button type="button" class="btn icon dout tip" data-tip="Remove item" data-rm="${i}" aria-label="Remove item" ${f.lines.length<2?'disabled':''}>${ic('trash-2')}</button></div>`).join('')}
+      <button type="button" class="btn mt-3" id="addl">${ic('plus')}Add item</button>
+      <div class="flex flex-wrap justify-between items-end gap-2 mt-4 pt-3 border-t border-[var(--line)]">
+        <p id="f-note" class="text-[14px]"></p>
+        <p class="text-right"><span class="text-[14px] text-[var(--mute)]">Total</span><br><b id="f-total" class="g text-[28px]"></b></p>
+      </div>
+    </section>
+    <p id="f-err" class="text-[var(--baf)] hidden"></p>
+    <div class="flex flex-wrap gap-2"><button class="btn pri" type="submit">${ic('send')}Submit for approval</button><button class="btn" type="button" id="draft">${ic('save')}Save as draft</button><button class="btn" type="button" id="clear">${ic('eraser')}Clear form</button></div>
+  </form>`;
+}
+function formTotals(){
+  const f=S.form;if(!$('f-total'))return;
+  $('f-total').textContent=mx(tot(f));
+  f.lines.forEach((l,i)=>{const s=$('l-sub-'+i);if(s)s.textContent=mx(l.qty*l.price)});
+  $('f-note').innerHTML=tot(f)>S.threshold?`<span class="chip s-wait">Needs manager + director approval</span>`:`<span class="text-[var(--mute)]">Manager approval only (up to ${mx(S.threshold)})</span>`;
+}
+function saveForm(submit){
+  const f=S.form,err=$('f-err'),lines=f.lines.filter(l=>l.item.trim());
+  const miss=!f.title.trim()?'Add a short title.':submit&&!f.vendor?'Choose a vendor.':submit&&(!lines.length||lines.some(l=>!(l.qty>0)||!(l.price>0)))?'Each item needs a quantity and a price.':'';
+  if(miss){err.textContent=miss;err.classList.remove('hidden');return}
+  const r={id:'PR-'+(S.seq++),title:f.title.trim(),dept:f.dept,requester:me(),vendor:f.vendor||'—',needed:f.needed,just:f.just.trim(),lines:lines.map(l=>({...l})),status:'draft',log:[]};
+  log(r,'Created draft');if(submit){r.status='submitted';log(r,'Submitted for approval')}
+  S.reqs.unshift(r);S.form=blankForm();S.view='detail';S.sel=r.id;render();
+  toast(submit?`${r.id} sent for manager approval`:`${r.id} saved as a draft`);
+}
+
+/* ---------- Admin: users ---------- */
+function vUsers(){
+  const rs=Object.entries(S.roles);
+  const roleSel=(id,val,dis)=>`<select id="${id}" ${dis?'disabled':''} class="min-w-[9em]" aria-label="Role">${rs.map(([k,r])=>`<option value="${k}" ${val===k?'selected':''}>${esc(r.name)}</option>`).join('')}</select>`;
+  const active=S.users.filter(u=>u.active).length;
+  return `<div class="flex flex-wrap items-end justify-between gap-3 mb-4">
+    <div><h1 class="text-[30px] leading-[1.1] font-semibold">Users</h1><p class="text-[var(--mute)]">${active} active of ${S.users.length}. A user's role decides what they can see and do.</p></div>
+    <button class="btn pri" id="adduser">${S.addUser?ic('x')+'Cancel':ic('user-plus')+'Add user'}</button></div>
+  ${S.addUser?`<form id="uf" class="${card} p-4 mb-4 grid sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,.8fr)_minmax(0,.8fr)_auto] gap-3 items-end">
+    <label><span class="text-[14px] text-[var(--mute)]">Full name</span><input id="nu-name" placeholder="e.g. Pedro Lara"></label>
+    <label><span class="text-[14px] text-[var(--mute)]">Work email</span><input id="nu-email" type="email" placeholder="name@company.example"></label>
+    <label><span class="text-[14px] text-[var(--mute)]">Department</span><select id="nu-dept">${DEPTS.map(d=>`<option>${d}</option>`).join('')}</select></label>
+    <label><span class="text-[14px] text-[var(--mute)]">Role</span>${roleSel('nu-role','requester')}</label>
+    <button class="btn pri" type="submit">${ic('check')}Create user</button>
+    <p id="nu-err" class="text-[14px] text-[var(--baf)] hidden sm:col-span-2 lg:col-span-5"></p>
+  </form>`:''}
+  <div class="${card} overflow-hidden"><table class="stack w-full text-left">
+    <thead class="bg-[var(--zone)] text-[14px]"><tr><th class="p-3">User</th><th class="p-3">Department</th><th class="p-3">Role</th><th class="p-3">Status</th><th class="p-3">Last sign-in</th><th class="p-3"></th></tr></thead>
+    <tbody class="divide-y divide-[var(--line)]">${S.users.map(u=>{const self=u.id===S.user;return `<tr class="px-3 sm:px-0 ${u.active?'':'opacity-70'}">
+      <td class="sm:p-3"><div class="flex items-center gap-3"><span class="g w-9 h-9 shrink-0 rounded-full bg-[var(--zone)] text-[var(--acc)] font-semibold grid place-items-center">${ini(u.name)}</span><span><b>${esc(u.name)}</b>${self?' <span class="text-[13px] text-[var(--mute)]">(you)</span>':''}<br><span class="text-[13px] text-[var(--mute)]">${esc(u.email)}</span></span></div></td>
+      <td class="sm:p-3">${esc(u.dept)}</td>
+      <td class="sm:p-3">${roleSel('ur-'+u.id,u.role,self).replace('<select','<select data-urole="'+u.id+'"')}</td>
+      <td class="sm:p-3"><span class="chip ${u.active?'s-ok':'s-draft'}">${u.active?'Active':'Inactive'}</span></td>
+      <td class="sm:p-3 text-[14px] text-[var(--mute)] whitespace-nowrap">${u.last?fdt(u.last):'Never'}</td>
+      <td class="sm:p-3 sm:text-right"><button class="btn icon tip tip-l ${u.active?'dout':''}" data-uact="${u.id}" data-tip="${self?'You can\'t deactivate yourself':u.active?'Deactivate user':'Reactivate user'}" aria-label="${u.active?'Deactivate':'Reactivate'} ${esc(u.name)}" ${self?'disabled':''}>${ic(u.active?'user-x':'user-check')}</button></td></tr>`}).join('')}</tbody></table></div>`;
+}
+function addUser(){
+  const n=$('nu-name').value.trim(),e=$('nu-email').value.trim().toLowerCase(),er=$('nu-err');
+  const bad=!n?'Enter a name.':!/^\S+@\S+\.\S+$/.test(e)?'Enter a valid email.':S.users.some(u=>u.email.toLowerCase()===e)?'A user with that email already exists.':'';
+  if(bad){er.textContent=bad;er.classList.remove('hidden');return}
+  S.users.push({id:'u'+(S.useq++),name:n,email:e,dept:$('nu-dept').value,role:$('nu-role').value,active:true,last:null});
+  S.addUser=false;render();toast(`${n} added · they can sign in now`);
+}
+
+/* ---------- Admin: roles ---------- */
+function vRoles(){
+  const rs=Object.entries(S.roles);
+  const count=k=>S.users.filter(u=>u.role===k).length;
+  let grp='';
+  return `<div class="flex flex-wrap items-end justify-between gap-3 mb-4">
+    <div><h1 class="text-[30px] leading-[1.1] font-semibold">Roles & permissions</h1><p class="text-[var(--mute)] max-w-[60ch]">Tick what each role can do. Changes apply right away: sign in as someone with that role to see the difference.</p></div>
+    <button class="btn pri" id="addrole">${ic('shield-plus')}New role</button></div>
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">${rs.map(([k,r])=>`<div class="${card} p-4"><p class="g text-[20px] font-semibold">${esc(r.name)}</p><p class="text-[14px] text-[var(--mute)]">${esc(r.desc)}</p><p class="text-[14px] mt-2"><b>${count(k)}</b> user${count(k)===1?'':'s'} · <b>${r.perms.length}</b> permission${r.perms.length===1?'':'s'}</p></div>`).join('')}</div>
+  <div class="${card} scroll"><table class="w-full text-left min-w-[560px]">
+    <thead class="bg-[var(--zone)] text-[14px]"><tr><th class="p-3">Permission</th>${rs.map(([k,r])=>`<th class="p-3 text-center">${esc(r.name)}</th>`).join('')}</tr></thead>
+    <tbody>${PERMS.map(([p,l,g])=>{const head=g!==grp?(grp=g,`<tr><td colspan="${rs.length+1}" class="px-3 pt-4 pb-1 text-[13px] font-semibold text-[var(--mute)]">${g}</td></tr>`):'';
+      return head+`<tr class="border-t border-[var(--line)]"><td class="p-3">${l}</td>${rs.map(([k,r])=>{const lock=k==='admin'&&p==='manage_roles';return `<td class="p-3 text-center"><input type="checkbox" id="pm-${k}-${p}" data-perm="${k}|${p}" ${r.perms.includes(p)?'checked':''} ${lock?'disabled title="Admin always keeps this, so nobody gets locked out"':''} aria-label="${esc(r.name)}: ${l}"></td>`}).join('')}</tr>`}).join('')}</tbody></table></div>
+  <p class="text-[14px] text-[var(--mute)] mt-3">Admin always keeps “Edit roles and permissions”, so the system can't lock everyone out. Nobody can approve their own request.</p>`;
+}
+
+/* ---------- Admin: settings ---------- */
+function vSettings(){
+  return `<h1 class="text-[30px] leading-[1.1] font-semibold mb-4">Settings</h1>
+  <div class="grid lg:grid-cols-2 gap-4">
+  <section class="${card} p-5"><h3 class="text-[20px] font-semibold">Approval rules</h3>
+    <label class="block mt-3"><span class="text-[14px] text-[var(--mute)]">Director approval needed above (MXN)</span><input id="s-thr" type="number" min="0" step="1000" value="${S.threshold}"></label>
+    <p class="text-[14px] text-[var(--mute)] mt-2">Every request needs a manager. Above this amount it also needs a director.</p></section>
+  <section class="${card} p-5"><h3 class="text-[20px] font-semibold">ERP connection</h3>
+    <label class="block mt-3"><span class="text-[14px] text-[var(--mute)]">ERP adapter</span><select id="s-erp"><option>Mock ERP (built in)</option><option disabled>Odoo (coming later)</option><option disabled>QuickBooks Online (coming later)</option></select></label>
+    <label class="flex items-center gap-3 mt-4 min-h-[44px] cursor-pointer"><input id="s-fail" type="checkbox" ${S.failNext?'checked':''}><span>Simulate ERP failure <span class="block text-[14px] text-[var(--mute)]">Approved requests will fail to sync so you can see the retry flow.</span></span></label>
+    <button class="btn mt-3" id="sync">${ic('refresh-cw')}Sync vendors and items now</button></section></div>
+  <button class="btn bad mt-4" id="reset">${ic('rotate-ccw')}Reset all sample data</button>`;
+}
+
+const THEMES={system:['monitor','Theme: system (click for light)'],light:['sun','Theme: light (click for dark)'],dark:['moon','Theme: dark (click for system)']};
+const themeIcon=()=>THEMES[S.theme]?.[0]||'monitor',themeTip=()=>THEMES[S.theme]?.[1]||THEMES.system[1];
+function applyTheme(){const c=document.documentElement.classList;c.toggle('t-light',S.theme==='light');c.toggle('t-dark',S.theme==='dark')}
+function icons(){try{window.lucide?.createIcons({attrs:{width:16,height:16,'stroke-width':2}})}catch(e){}}
+function render(){
+  applyTheme();
+  if(!U()){$('app').innerHTML=vLogin();icons();return}
+  if(!allowed(S.view))S.view='dashboard';
+  const v={dashboard:vDashboard,list:vList,inbox:vInbox,detail:vDetail,new:vNew,users:vUsers,roles:vRoles,settings:vSettings}[S.view]||vDashboard;
+  $('app').innerHTML=shell(v());
+  if(S.view==='new')formTotals();
+  icons();
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-login],[data-view],[data-open],[data-act],[data-page],[data-rm],[data-uact],#addl,#draft,#clear,#sync,#reset,#switch,#logout,#theme,#adduser,#addrole');
+  if(!t||t.disabled)return;
+  const d=t.dataset;
+  if(d.login){signIn(S.users.find(u=>u.id===d.login));return}
+  if(t.id==='switch'||t.id==='logout'){signOut();if(t.id==='logout')toast('Signed out');return}
+  if(d.view){S.view=d.view;render();scrollTo(0,0);return}
+  if(d.open){S.view='detail';S.sel=d.open;render();scrollTo(0,0);return}
+  if(d.act){act(d.id,d.act);return}
+  if(d.page){S.page=+d.page;$('rows').innerHTML=rowsBlock();icons();return}
+  if(t.id==='theme'){S.theme={system:'light',light:'dark',dark:'system'}[S.theme]||'light';try{localStorage.setItem('pr-theme',S.theme)}catch(e){}render();toast(themeTip().split(' (')[0]);return}
+  if(d.rm){S.form.lines.splice(+d.rm,1);render();return}
+  if(d.uact){const u=S.users.find(x=>x.id===d.uact);u.active=!u.active;render();toast(`${u.name} ${u.active?'reactivated':'deactivated'}`);return}
+  if(t.id==='addl'){S.form.lines.push(L('',1,0));render();$('l-item-'+(S.form.lines.length-1))?.focus();return}
+  if(t.id==='draft'){saveForm(false);return}
+  if(t.id==='clear'){S.form=blankForm();render();return}
+  if(t.id==='adduser'){S.addUser=!S.addUser;render();if(S.addUser)$('nu-name')?.focus();return}
+  if(t.id==='addrole'){ask('New role','Role name (you can tick its permissions next)','Create role',true,n=>{S.roles['r'+Date.now()]={name:n.slice(0,30),desc:'Custom role',perms:[]};render();toast(`Role “${n}” created`)});return}
+  if(t.id==='sync'){toast('Synced 5 vendors and 12 items from Mock ERP');return}
+  if(t.id==='reset'){Object.assign(S,fresh(),{theme:S.theme});render();toast('All sample data reset');return}
+});
+document.addEventListener('input',e=>{
+  const t=e.target,d=t.dataset;
+  if(t.id==='login-email'){S.loginEmail=t.value;return}
+  if(t.id==='q'){S.q=t.value;S.page=1;$('rows').innerHTML=rowsBlock();icons();return}
+  if(d.f){S.form[d.f]=t.value;return}
+  if(d.l!==undefined){
+    const l=S.form.lines[+d.l];
+    if(d.k==='item'){l.item=t.value;const c=CATALOG.find(c=>c[0]===t.value);if(c){l.price=c[1];const p=$('l-price-'+d.l);if(p)p.value=c[1]}}
+    else l[d.k]=+t.value||0;
+    formTotals();return;
+  }
+  if(t.id==='s-thr'){S.threshold=+t.value||0;return}
+});
+document.addEventListener('change',e=>{
+  const t=e.target,d=t.dataset;
+  if(d.f){S.form[d.f]=t.value;return}
+  if(d.urole){const u=S.users.find(x=>x.id===d.urole);u.role=t.value;render();toast(`${u.name} is now ${S.roles[u.role].name}`);return}
+  if(d.perm){const[k,p]=d.perm.split('|'),r=S.roles[k];r.perms=t.checked?[...new Set([...r.perms,p])]:r.perms.filter(x=>x!==p);render();toast(`${r.name}: permission ${t.checked?'added':'removed'}`);return}
+  if(t.id==='fsel'){S.filter=t.value;S.page=1;$('rows').innerHTML=rowsBlock();icons();return}
+  if(t.id==='per'){S.per=+t.value;S.page=1;$('rows').innerHTML=rowsBlock();icons();return}
+  if(t.id==='s-fail'){S.failNext=t.checked;toast(t.checked?'ERP failures on: approvals will fail to sync':'ERP failures off');return}
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();const id=e.target.id;
+  if(id==='login'){const em=$('login-email').value.trim().toLowerCase();signIn(S.users.find(u=>u.email.toLowerCase()===em));return}
+  if(id==='nf'){saveForm(true);return}
+  if(id==='uf'){addUser();return}
+  if(id==='dlgf'){const n=$('dlgn').value.trim();if(dlgReq&&!n){$('dlge').classList.remove('hidden');return}const cb=dlgCb;closeDlg();cb&&cb(n)}
+});
+$('dlgc').addEventListener('click',closeDlg);
+$('dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeDlg()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&dlgCb)closeDlg()});
+
+const H=window.claude?.hot;
+H?.snapshot?.(()=>JSON.parse(JSON.stringify(S)));
+const boot=d=>{if(d&&Array.isArray(d.reqs)&&Array.isArray(d.users)&&d.roles)Object.assign(S,d);if(!d?.theme){try{S.theme=localStorage.getItem('pr-theme')||S.theme}catch(e){}}if(!S.per)S.per=5;if(!S.page)S.page=1;S.reqs.filter(r=>r.status==='approved').forEach(sendErp);render()};
+H?.ready?H.ready(boot):boot(H?.data??{});
+}
+</script>
+</body>
+</html>
