@@ -1,0 +1,85 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+// jose's HMAC key check fails under jsdom (cross-realm Uint8Array); browsers and the Node-environment
+// API tests use the real signing. Here an unsigned token with the same claims stands in for it.
+vi.mock('@/api/mock/token', () => {
+  const b64 = (o: object) => btoa(JSON.stringify(o)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_')
+  return {
+    issueToken: async (u: { id: string }) =>
+      `${b64({ alg: 'none' })}.${b64({ sub: u.id, exp: Math.floor(Date.now() / 1000) + 3600 })}.x`,
+    verifyToken: async (t: string | null) => (t ? JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub : null),
+  }
+})
+
+/** Fresh modules per test: new mock database, new stores, signed out. */
+async function renderApp(path = '/') {
+  vi.resetModules()
+  localStorage.clear()
+  window.history.pushState({}, '', path)
+  const { default: App } = await import('@/App')
+  const user = userEvent.setup()
+  render(<App />)
+  return user
+}
+
+async function signInAs(user: ReturnType<typeof userEvent.setup>, name: RegExp) {
+  await user.click(await screen.findByRole('button', { name }))
+}
+
+beforeEach(() => {
+  document.documentElement.className = ''
+})
+
+describe('app smoke tests', () => {
+  it('lists demo accounts and refuses a deactivated user', async () => {
+    const user = await renderApp('/login')
+    await signInAs(user, /Carmen Ríos/)
+    expect(await screen.findByRole('alert')).toHaveTextContent("Carmen Ríos's account is deactivated")
+  })
+
+  it('a requester sees their own requests and no admin tabs', async () => {
+    const user = await renderApp()
+    await signInAs(user, /Ana Ruiz/)
+    expect(await screen.findByText(/Good to see you, Ana/)).toBeInTheDocument()
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    expect(within(nav).getByRole('link', { name: /My requests/ })).toBeInTheDocument()
+    expect(within(nav).queryByRole('link', { name: /Users/ })).not.toBeInTheDocument()
+  })
+
+  it('a manager must give a comment to put a request on hold', async () => {
+    const user = await renderApp()
+    await signInAs(user, /Luis Ortega/)
+    await user.click(await screen.findByRole('link', { name: /Inbox/ }))
+    const card = (await screen.findByText('Welding supplies for line 2')).closest('article')!
+    await user.click(within(card).getByRole('button', { name: 'Put on hold' }))
+
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Put on hold' }))
+    expect(within(dialog).getByText('This field is required.')).toBeInTheDocument()
+
+    await user.type(within(dialog).getByRole('textbox'), 'How many spools are left?')
+    await user.click(within(dialog).getByRole('button', { name: 'Put on hold' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(await screen.findByText('PR-1048 on hold')).toBeInTheDocument()
+  })
+
+  it('approving sends the request to the Mock ERP and shows the PO number', async () => {
+    const user = await renderApp('/requests/PR-1048')
+    await signInAs(user, /Luis Ortega/)
+    await user.click(await screen.findByRole('button', { name: 'Approve' }))
+    const po = await screen.findByText('PO-5232', { selector: 'b' }, { timeout: 4000 })
+    expect(po.closest('p')).toHaveTextContent('Purchase order PO-5232 created in Mock ERP.')
+    expect(await screen.findByText('PR-1048: PO-5232 created in Mock ERP')).toBeInTheDocument()
+  })
+
+  it('the theme button cycles system → light → dark and remembers it', async () => {
+    const user = await renderApp('/login')
+    await user.click(await screen.findByRole('button', { name: /Theme: system/ }))
+    expect(localStorage.getItem('pr-theme')).toBe('light')
+    await user.click(screen.getByRole('button', { name: /Theme: light/ }))
+    expect(localStorage.getItem('pr-theme')).toBe('dark')
+    expect(document.documentElement).toHaveClass('dark')
+  })
+})
