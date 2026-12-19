@@ -1,4 +1,5 @@
 import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { RouterProvider } from 'react-router'
 import { isApiError } from '@/api'
 import { Toaster } from '@/components/ui/sonner'
@@ -33,6 +34,8 @@ export default function App() {
         <RouterProvider router={router} />
         <Toaster position="bottom-center" />
       </TooltipProvider>
+      {/* Dev only: the package renders nothing in production builds. */}
+      <ReactQueryDevtools initialIsOpen={false} buttonPosition="bottom-left" />
     </QueryClientProvider>
   )
 }
