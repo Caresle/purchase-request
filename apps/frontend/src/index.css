@@ -139,3 +139,20 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Tables with class "stack" turn into label/value cards on phones, as in the mockup. */
+@media (max-width: 640px) {
+  table.stack { font-size: 14px; }
+  table.stack thead { display: none; }
+  table.stack tr { display: grid; padding-block: 10px; }
+  table.stack td { display: flow-root; border: 0; padding: 3px 0 3px 7.5em; text-align: start; }
+  table.stack td::before {
+    content: attr(data-label);
+    float: inline-start;
+    width: 7em;
+    margin-inline-start: -7.5em;
+    color: var(--muted-foreground);
+    font-size: 13px;
+  }
+  table.stack td:empty, table.stack td[data-label=""]::before { display: none; }
+}
