@@ -11,7 +11,7 @@ import { can } from '@/domain/permissions'
 import { useActor } from '@/hooks/useActor'
 import { useRequests } from '@/hooks/useApi'
 
-export const FILTERS: { value: StatusFilter; label: string }[] = [
+const FILTERS: { value: StatusFilter; label: string }[] = [
   { value: 'all', label: 'All statuses' },
   { value: 'draft', label: 'Draft' },
   { value: 'wait', label: 'Waiting for approval' },

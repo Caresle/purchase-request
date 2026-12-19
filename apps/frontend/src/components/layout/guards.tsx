@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react'
-import { Navigate, Outlet } from 'react-router'
+import { Navigate, Outlet, useLocation } from 'react-router'
 import { isApiError } from '@/api'
 import type { Permission } from '@/api/types'
 import { can } from '@/domain/permissions'
@@ -22,13 +22,15 @@ export function RequireAuth() {
   const session = useSessionStore((s) => s.session)
   const me = useMe()
   const signOut = useSignOut()
+  const location = useLocation()
   const invalid = me.isError && isApiError(me.error) && me.error.status === 401
 
   useEffect(() => {
     if (invalid) signOut()
   }, [invalid, signOut])
 
-  if (!token || invalid) return <Navigate to="/login" replace />
+  // Remember where the user was going, so login can send them back there.
+  if (!token || invalid) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
   if (!session) return <FullPageSpinner />
   return <Outlet />
 }

@@ -1,6 +1,6 @@
 import { LogIn } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { Navigate, useLocation, useNavigate } from 'react-router'
 import { errorMessage } from '@/api'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -25,12 +25,13 @@ export function LoginPage() {
   const login = useLogin()
   const demo = useDemoAccounts()
   const navigate = useNavigate()
+  const from = (useLocation().state as { from?: string } | null)?.from ?? '/'
 
-  if (token && !login.isPending) return <Navigate to="/" replace />
+  if (token && !login.isPending) return <Navigate to={from} replace />
 
   const signIn = (address: string) => {
     setEmail(address)
-    login.mutate({ email: address, password }, { onSuccess: () => navigate('/', { replace: true }) })
+    login.mutate({ email: address, password }, { onSuccess: () => navigate(from, { replace: true }) })
   }
   const onSubmit = (e: FormEvent) => {
     e.preventDefault()
