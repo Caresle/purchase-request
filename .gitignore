@@ -1,0 +1,9 @@
+# Claude Code: personal, machine-only config.
+# .claude/settings.json stays tracked (shared project settings).
+.claude/settings.local.json
+.claude/*.local.*
+CLAUDE.local.md
+**/CLAUDE.local.md
+
+# OS
+.DS_Store
