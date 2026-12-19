@@ -11,6 +11,7 @@ import type {
   RequestQuery,
   Settings,
 } from '@/api/types'
+import { formatMXN } from '@/domain/money'
 import { useSessionStore } from '@/stores/session'
 
 /** Query keys in one place, so invalidation stays consistent. */
@@ -212,12 +213,14 @@ export const useSetPermission = () =>
 export const useUpdateSettings = () =>
   useAdminMutation(
     (patch: Partial<Settings>) => api.settings.update(patch),
-    (_s, patch) =>
-      patch.simulateErpFailure === undefined
-        ? ''
-        : patch.simulateErpFailure
-          ? 'ERP failures on: approvals will fail to sync'
-          : 'ERP failures off',
+    (s, patch) =>
+      patch.approvalLimit !== undefined
+        ? `Director approval now needed above ${formatMXN(s.approvalLimit)}`
+        : patch.simulateErpFailure === undefined
+          ? ''
+          : patch.simulateErpFailure
+            ? 'ERP failures on: approvals will fail to sync'
+            : 'ERP failures off',
   )
 
 export const useSyncErp = () =>
