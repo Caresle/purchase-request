@@ -1,7 +1,5 @@
-# Claude Code: personal, machine-only config.
-# .claude/settings.json stays tracked (shared project settings).
-.claude/settings.local.json
-.claude/*.local.*
+# Claude Code: local config, not shared in the repo.
+.claude/
 CLAUDE.local.md
 **/CLAUDE.local.md
 
