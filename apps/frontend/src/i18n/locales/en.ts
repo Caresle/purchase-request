@@ -12,7 +12,6 @@ export const en = {
     allRequests: 'All requests',
     myRequests: 'My requests',
     newRequest: 'New request',
-    inbox: 'Inbox',
     users: 'Users',
     roles: 'Roles & permissions',
     settings: 'Settings',
@@ -154,7 +153,6 @@ export const en = {
     attention_other: '{{count}} items need your attention',
     waiting_one: '{{count}} request waiting for approval',
     waiting_other: '{{count}} requests waiting for approval',
-    openInbox: 'Open inbox ({{count}})',
     manageUsers: 'Manage users',
     kpi: {
       waiting: 'Waiting for approval',
@@ -217,17 +215,6 @@ export const en = {
       failed: '{{names}} can retry the sync.',
       approved: 'Creating the purchase order in Mock ERP…',
     },
-  },
-  inbox: {
-    title: 'Inbox',
-    shows: 'Shows {{parts}}.',
-    partL1: 'requests waiting for your manager approval',
-    partL2: 'requests over {{limit}} waiting for director approval',
-    partRetry: 'approved requests that failed to reach the ERP',
-    partHold: 'your requests that an approver put on hold',
-    neededBy: 'needed by {{date}}',
-    open: 'Open request',
-    empty: "Nothing waiting. You're all caught up.",
   },
   newRequest: {
     title: 'New purchase request',

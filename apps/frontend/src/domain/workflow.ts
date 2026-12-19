@@ -87,10 +87,6 @@ export function isInInbox(r: PurchaseRequest, actor: Actor): boolean {
   return own && r.status === 'hold'
 }
 
-/** Whether the Inbox tab is shown (mockup: approvers always, others only when something waits). */
-export const showsInbox = (actor: Actor, inboxCount: number) =>
-  can(actor, 'approve_l1') || can(actor, 'approve_l2') || can(actor, 'retry_erp') || inboxCount > 0
-
 export function matchesFilter(r: Pick<PurchaseRequest, 'status'>, f: StatusFilter): boolean {
   if (f === 'all') return true
   if (f === 'wait') return r.status === 'submitted' || r.status === 'director'

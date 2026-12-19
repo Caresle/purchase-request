@@ -1,12 +1,11 @@
-import { House, Inbox, List, LogOut, Plus, Repeat, Settings, Shield, Users, type LucideIcon } from 'lucide-react'
+import { House, List, LogOut, Plus, Repeat, Settings, Shield, Users, type LucideIcon } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { IconButton } from '@/components/common/IconButton'
 import { can } from '@/domain/permissions'
-import { showsInbox } from '@/domain/workflow'
 import { useActor } from '@/hooks/useActor'
-import { useInbox, useSignOut } from '@/hooks/useApi'
+import { useSignOut } from '@/hooks/useApi'
 import { departmentName, roleName } from '@/i18n/labels'
 import { initials } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -18,7 +17,6 @@ interface Tab {
   to: string
   label: string
   icon: LucideIcon
-  badge?: number
   end?: boolean
 }
 
@@ -26,18 +24,15 @@ export function AppShell() {
   const { t } = useTranslation()
   const actor = useActor()!
   const role = useSessionStore((s) => s.session?.role)
-  const inbox = useInbox()
   const signOut = useSignOut()
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  const inboxCount = inbox.data?.length ?? 0
   const viewAll = can(actor, 'view_all')
 
   const tabs: Tab[] = [
     { to: '/', label: t('nav.home'), icon: House, end: true },
     { to: '/requests', label: t(viewAll ? 'nav.allRequests' : 'nav.myRequests'), icon: List },
     ...(can(actor, 'create_request') ? [{ to: '/requests/new', label: t('nav.newRequest'), icon: Plus }] : []),
-    ...(showsInbox(actor, inboxCount) ? [{ to: '/inbox', label: t('nav.inbox'), icon: Inbox, badge: inboxCount }] : []),
     ...(can(actor, 'manage_users') ? [{ to: '/admin/users', label: t('nav.users'), icon: Users }] : []),
     ...(can(actor, 'manage_roles') ? [{ to: '/admin/roles', label: t('nav.roles'), icon: Shield }] : []),
     ...(can(actor, 'settings') ? [{ to: '/admin/settings', label: t('nav.settings'), icon: Settings }] : []),
@@ -74,11 +69,6 @@ export function AppShell() {
               >
                 <t.icon className="size-4" aria-hidden />
                 {t.label}
-                {!!t.badge && (
-                  <span className="ml-1 inline-grid h-5 min-w-5 place-items-center rounded-lg bg-primary px-1.5 text-xs font-semibold text-primary-foreground">
-                    {t.badge}
-                  </span>
-                )}
               </NavLink>
             ))}
           </nav>

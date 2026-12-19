@@ -14,7 +14,6 @@ export const es: Translation = {
     allRequests: 'Todas las solicitudes',
     myRequests: 'Mis solicitudes',
     newRequest: 'Nueva solicitud',
-    inbox: 'Bandeja',
     users: 'Usuarios',
     roles: 'Roles y permisos',
     settings: 'Configuración',
@@ -156,7 +155,6 @@ export const es: Translation = {
     attention_other: '{{count}} pendientes requieren tu atención',
     waiting_one: '{{count}} solicitud esperando aprobación',
     waiting_other: '{{count}} solicitudes esperando aprobación',
-    openInbox: 'Abrir bandeja ({{count}})',
     manageUsers: 'Administrar usuarios',
     kpi: {
       waiting: 'Esperando aprobación',
@@ -219,17 +217,6 @@ export const es: Translation = {
       failed: '{{names}} puede reintentar el envío.',
       approved: 'Creando la orden de compra en Mock ERP…',
     },
-  },
-  inbox: {
-    title: 'Bandeja',
-    shows: 'Muestra {{parts}}.',
-    partL1: 'solicitudes que esperan tu aprobación como gerente',
-    partL2: 'solicitudes de más de {{limit}} que esperan aprobación del director',
-    partRetry: 'solicitudes aprobadas que no llegaron al ERP',
-    partHold: 'tus solicitudes que quedaron en espera',
-    neededBy: 'se necesita para el {{date}}',
-    open: 'Abrir solicitud',
-    empty: 'No hay pendientes. Estás al día.',
   },
   newRequest: {
     title: 'Nueva solicitud de compra',

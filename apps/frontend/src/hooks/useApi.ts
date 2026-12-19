@@ -25,7 +25,6 @@ export const qk = {
   demo: ['demo-accounts'] as const,
   requests: (q: RequestQuery) => ['requests', 'list', q] as const,
   request: (id: string) => ['requests', 'detail', id] as const,
-  inbox: ['requests', 'inbox'] as const,
   dashboard: ['requests', 'dashboard'] as const,
   whoCan: (p: Permission) => ['users', 'who-can', p] as const,
   users: ['users', 'list'] as const,
@@ -98,13 +97,6 @@ export const useRequest = (id: string) =>
     queryKey: qk.request(id),
     queryFn: () => api.requests.get(id),
     refetchInterval: (query) => (query.state.data?.status === 'approved' ? ERP_POLL_MS : false),
-  })
-
-export const useInbox = () =>
-  useQuery({
-    queryKey: qk.inbox,
-    queryFn: api.requests.inbox,
-    refetchInterval: (query) => (hasApproved(query.state.data) ? ERP_POLL_MS : false),
   })
 
 export const useDashboard = () =>

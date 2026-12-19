@@ -1,4 +1,4 @@
-import { Inbox, Plus, Users } from 'lucide-react'
+import { Plus, Users } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { Button } from '@/components/ui/button'
@@ -48,14 +48,6 @@ export function HomePage() {
                     <Link to="/requests/new">
                       <Plus />
                       {t('nav.newRequest')}
-                    </Link>
-                  </Button>
-                )}
-                {n > 0 && (
-                  <Button asChild variant="outline">
-                    <Link to="/inbox">
-                      <Inbox />
-                      {t('home.openInbox', { count: n })}
                     </Link>
                   </Button>
                 )}

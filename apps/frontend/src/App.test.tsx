@@ -49,11 +49,9 @@ describe('app smoke tests', () => {
   })
 
   it('a manager must give a comment to put a request on hold', async () => {
-    const user = await renderApp()
+    const user = await renderApp('/requests/PR-1048')
     await signInAs(user, /Luis Ortega/)
-    await user.click(await screen.findByRole('link', { name: /Inbox/ }))
-    const card = (await screen.findByText('Welding supplies for line 2')).closest('article')!
-    await user.click(within(card).getByRole('button', { name: 'Put on hold' }))
+    await user.click(await screen.findByRole('button', { name: 'Put on hold' }))
 
     const dialog = await screen.findByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: 'Put on hold' }))

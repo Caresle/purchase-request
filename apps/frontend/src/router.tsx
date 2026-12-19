@@ -5,7 +5,6 @@ import { RolesPage } from '@/pages/admin/RolesPage'
 import { SettingsPage } from '@/pages/admin/SettingsPage'
 import { UsersPage } from '@/pages/admin/UsersPage'
 import { HomePage } from '@/pages/HomePage'
-import { InboxPage } from '@/pages/InboxPage'
 import { LoginPage } from '@/pages/LoginPage'
 import { NewRequestPage } from '@/pages/NewRequestPage'
 import { RequestDetailPage } from '@/pages/RequestDetailPage'
@@ -30,7 +29,6 @@ export const router = createBrowserRouter([
             ),
           },
           { path: 'requests/:id', element: <RequestDetailPage /> },
-          { path: 'inbox', element: <InboxPage /> },
           {
             path: 'admin/users',
             element: (
