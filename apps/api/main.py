@@ -17,4 +17,10 @@ def create_app():
     app.register_blueprint(request_bp, url_prefix="/api/requests")
     app.register_blueprint(user_bp, url_prefix="/api/users")
 
+    from database import db_session
+
+    @app.teardown_appcontext
+    def shutdown_session(exception=None):
+        db_session.remove()
+
     return app
