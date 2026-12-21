@@ -4,11 +4,13 @@ def create_app():
     app = Flask(__name__)
 
     from routes.department_route import department_bp
+    from routes.vendor_route import vendor_bp
 
     @app.route("/api/")
     def main():
         return "API"
 
     app.register_blueprint(department_bp, url_prefix="/api/departments")
+    app.register_blueprint(vendor_bp, url_prefix="/api/vendors")
 
     return app
