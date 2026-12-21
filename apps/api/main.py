@@ -6,6 +6,7 @@ def create_app():
     from routes.department_route import department_bp
     from routes.vendor_route import vendor_bp
     from routes.request_route import request_bp
+    from routes.user_route import user_bp
 
     @app.route("/api/")
     def main():
@@ -14,5 +15,6 @@ def create_app():
     app.register_blueprint(department_bp, url_prefix="/api/departments")
     app.register_blueprint(vendor_bp, url_prefix="/api/vendors")
     app.register_blueprint(request_bp, url_prefix="/api/requests")
+    app.register_blueprint(user_bp, url_prefix="/api/users")
 
     return app
