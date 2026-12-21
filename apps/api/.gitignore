@@ -1,0 +1,119 @@
+# ---------------------------------------------
+# Python
+# ---------------------------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Packaging / distribution
+build/
+dist/
+*.egg-info/
+.eggs/
+*.egg
+pip-wheel-metadata/
+wheels/
+sdist/
+MANIFEST
+
+# Installer logs
+pip-log.txt
+pip-delete-this-directory.txt
+
+# ---------------------------------------------
+# Virtual environments
+# ---------------------------------------------
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.python-version
+
+# ---------------------------------------------
+# Environment variables & secrets
+# ---------------------------------------------
+.env
+.env.*
+!.env.example
+.flaskenv.local
+*.pem
+*.key
+secrets.json
+
+# ---------------------------------------------
+# Flask
+# ---------------------------------------------
+instance/
+.webassets-cache
+flask_session/
+
+# Local databases (SQLite is common in Flask dev)
+*.db
+*.sqlite
+*.sqlite3
+
+# Uploaded files (adjust to your upload folder)
+uploads/
+
+# ---------------------------------------------
+# Testing & coverage
+# ---------------------------------------------
+.pytest_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.cover
+.hypothesis/
+nosetests.xml
+
+# ---------------------------------------------
+# Type checkers & linters
+# ---------------------------------------------
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+.pytype/
+.ruff_cache/
+
+# ---------------------------------------------
+# Jupyter
+# ---------------------------------------------
+.ipynb_checkpoints/
+
+# ---------------------------------------------
+# Logs
+# ---------------------------------------------
+*.log
+logs/
+
+# ---------------------------------------------
+# Frontend build artifacts (if using npm for assets)
+# ---------------------------------------------
+node_modules/
+static/dist/
+static/.webassets-cache/
+
+# ---------------------------------------------
+# Editors & IDEs
+# ---------------------------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+*.sublime-project
+*.sublime-workspace
+
+# ---------------------------------------------
+# OS files
+# ---------------------------------------------
+.DS_Store
+Thumbs.db
+desktop.ini
