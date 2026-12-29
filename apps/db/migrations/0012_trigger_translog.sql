@@ -44,6 +44,7 @@ begin
 	from @logged l
 	join tbl_pr_request_det rd on rd.request_id = l.request_id;
 end;
+go
 
 -- Marks the history of a request as deleted when the request is deleted
 create or alter trigger trg_pr_requests_deleted
