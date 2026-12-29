@@ -22,7 +22,7 @@ export interface DemoAccount {
 
 /**
  * Everything the UI can ask of the backend. The mock implementation runs in the browser;
- * the http implementation calls FastAPI with axios. Both send the session token and
+ * the http implementation calls the Flask API with axios. Both send the session token and
  * both reject with ApiError.
  */
 export interface ApiClient {
@@ -30,6 +30,7 @@ export interface ApiClient {
     login(email: string, password: string): Promise<Session>
     /** Resolves the session from the current token; rejects with 401 when it is invalid. */
     me(): Promise<Session>
+    /** Mock only: accounts to sign in with one click. Empty with the real API. */
     demoAccounts(): Promise<DemoAccount[]>
   }
   requests: {

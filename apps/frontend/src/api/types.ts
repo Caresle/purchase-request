@@ -1,5 +1,5 @@
 /**
- * Data contracts shared by the mock API and the future FastAPI backend.
+ * Data the app works with. The mock API stores it like this; for the Flask API see http/mappers.ts.
  * Dates are ISO-8601 strings, money is MXN as a plain number.
  */
 
@@ -51,7 +51,7 @@ export interface User {
   id: string
   name: string
   email: string
-  department: Department
+  department: Department | null
   roleId: string
   active: boolean
   lastSignInAt: string | null

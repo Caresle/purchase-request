@@ -3,7 +3,7 @@ import type { User } from '../types'
 
 /**
  * Mock mode only: the "server" lives in the browser, so it signs HS256 tokens with a dev secret.
- * That is not secure and doesn't need to be: FastAPI will sign real tokens with its own key,
+ * That is not secure and doesn't need to be: the Flask API signs the real tokens with its own key,
  * and the frontend code that reads them (lib/jwt.ts) stays the same.
  */
 const SECRET = new TextEncoder().encode('mock-only-dev-secret-not-for-production')

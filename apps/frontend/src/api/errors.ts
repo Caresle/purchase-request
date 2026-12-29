@@ -8,6 +8,8 @@ export type ApiErrorCode =
   | 'validation'
   | 'comment_required'
   | 'network'
+  | 'server'
+  | 'not_available'
 
 /**
  * The one error shape components deal with, whatever the transport. `key` and `params` let the UI

@@ -1,6 +1,7 @@
 import { RefreshCw, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { isMock } from '@/api'
 import { PageTitle, Panel, QueryState } from '@/components/common/Panel'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -8,8 +9,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch'
 import { formatMXN } from '@/domain/money'
 import { useResetSampleData, useSettings, useSyncErp, useUpdateSettings } from '@/hooks/useApi'
-
-const MOCK_MODE = import.meta.env.VITE_API_MODE !== 'http'
 
 export function SettingsPage() {
   const { t } = useTranslation()
@@ -91,7 +90,7 @@ export function SettingsPage() {
                 </Button>
               </Panel>
             </div>
-            {MOCK_MODE && (
+            {isMock && (
               <Button variant="destructive" className="mt-4" disabled={reset.isPending} onClick={() => reset.mutate()}>
                 <RotateCcw />
                 {t('settings.reset')}

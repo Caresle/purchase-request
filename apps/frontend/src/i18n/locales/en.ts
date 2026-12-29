@@ -342,6 +342,7 @@ export const en = {
   },
   validation: {
     email: 'Enter a valid email.',
+    password: 'Enter a password.',
     title: 'Add a short title.',
     vendor: 'Choose a vendor.',
     lines: 'Each item needs a quantity and a price.',
@@ -358,6 +359,7 @@ export const en = {
     commentRequired: 'A comment is required.',
     requestNotFound: 'Request {{id}} was not found.',
     noAccount: 'No account with that email.',
+    wrongCredentials: 'Wrong email or password.',
     inactive: "{{name}}'s account is deactivated. Ask your system admin.",
     vendorNotInList: 'Choose a vendor from the list.',
     roleRequired: 'Choose a role.',
@@ -368,7 +370,8 @@ export const en = {
     userNotFound: 'User not found.',
     adminLocked: 'Admin always keeps “Edit roles and permissions”.',
     network: 'Cannot reach the server. Check your connection.',
-    mockOnly: 'Resetting sample data only works in mock mode.',
+    server: 'The server had a problem, or it is not running. Please try again.',
+    notAvailable: 'This is not connected to the server yet.',
   },
 }
 

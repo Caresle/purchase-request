@@ -1,4 +1,4 @@
-import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import { RouterProvider } from 'react-router'
 import { isApiError } from '@/api'
@@ -8,16 +8,17 @@ import { useThemeSync } from '@/hooks/useThemeSync'
 import { router } from '@/router'
 import { useSessionStore } from '@/stores/session'
 
+/** An expired or revoked session anywhere sends the user back to the login page. */
+const onError = (e: unknown) => {
+  if (isApiError(e) && e.status === 401 && useSessionStore.getState().token) {
+    useSessionStore.getState().signOut()
+    queryClient.clear()
+  }
+}
+
 const queryClient = new QueryClient({
-  queryCache: new QueryCache({
-    // An expired or revoked session anywhere sends the user back to the login page.
-    onError: (e) => {
-      if (isApiError(e) && e.status === 401 && useSessionStore.getState().token) {
-        useSessionStore.getState().signOut()
-        queryClient.clear()
-      }
-    },
-  }),
+  queryCache: new QueryCache({ onError }),
+  mutationCache: new MutationCache({ onError }),
   defaultOptions: {
     queries: {
       retry: (count, e) => !(isApiError(e) && e.status < 500) && count < 2,

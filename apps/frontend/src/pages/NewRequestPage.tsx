@@ -45,7 +45,7 @@ export function NewRequestPage() {
   const settings = useSettings()
   const create = useCreateRequest()
   const listId = useId()
-  const [form, setForm] = useState<NewRequestInput>(() => blankForm(actor.user.department))
+  const [form, setForm] = useState<NewRequestInput>(() => blankForm(actor.user.department ?? 'Production'))
   // A validation key or an API error; translated when rendered, so it follows a language switch.
   const [error, setError] = useState<unknown>(null)
 
@@ -224,7 +224,7 @@ export function NewRequestPage() {
             type="button"
             variant="outline"
             onClick={() => {
-              setForm(blankForm(actor.user.department))
+              setForm(blankForm(actor.user.department ?? 'Production'))
               setError(null)
             }}
           >

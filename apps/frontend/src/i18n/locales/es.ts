@@ -351,6 +351,7 @@ export const es: Translation = {
   },
   validation: {
     email: 'Escribe un correo válido.',
+    password: 'Escribe una contraseña.',
     title: 'Agrega un título corto.',
     vendor: 'Elige un proveedor.',
     lines: 'Cada artículo necesita cantidad y precio.',
@@ -367,6 +368,7 @@ export const es: Translation = {
     commentRequired: 'Se requiere un comentario.',
     requestNotFound: 'No se encontró la solicitud {{id}}.',
     noAccount: 'No hay ninguna cuenta con ese correo.',
+    wrongCredentials: 'Correo o contraseña incorrectos.',
     inactive: 'La cuenta de {{name}} está desactivada. Pregunta al administrador del sistema.',
     vendorNotInList: 'Elige un proveedor de la lista.',
     roleRequired: 'Elige un rol.',
@@ -377,6 +379,7 @@ export const es: Translation = {
     userNotFound: 'No se encontró el usuario.',
     adminLocked: 'Admin siempre conserva «Editar roles y permisos».',
     network: 'No se puede conectar con el servidor. Revisa tu conexión.',
-    mockOnly: 'Restablecer los datos de ejemplo solo funciona en modo simulado.',
+    server: 'El servidor tuvo un problema o no está encendido. Intenta de nuevo.',
+    notAvailable: 'Esto todavía no está conectado con el servidor.',
   },
 }
