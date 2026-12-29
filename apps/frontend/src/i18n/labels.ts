@@ -29,9 +29,15 @@ export function departmentName(t: TFunction, name: string | null): string {
 
 export const permissionLabel = (t: TFunction, p: Permission) => t(`permissions.labels.${p}`)
 
-/** "System" entries come from the server with that English name. */
+/**
+ * "System" entries come from the mock with that English name. Empty when nobody knows who it was,
+ * see joinParts.
+ */
 export const actorName = (t: TFunction, e: Pick<HistoryEntry, 'actorId' | 'actorName'>) =>
-  e.actorId ? e.actorName : t('history.system')
+  e.actorId || !e.actorName ? e.actorName : t('history.system')
+
+/** "Ana · Submitted", or only "Submitted" when the name is empty. */
+export const joinParts = (...parts: string[]) => parts.filter(Boolean).join(' · ')
 
 export const historyEvent = (t: TFunction, e: Pick<HistoryEntry, 'event'>) => t(`history.events.${e.event}`)
 

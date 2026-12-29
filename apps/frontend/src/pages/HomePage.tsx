@@ -8,7 +8,7 @@ import { can } from '@/domain/permissions'
 import { formatMXN } from '@/domain/money'
 import { useActor } from '@/hooks/useActor'
 import { useDashboard } from '@/hooks/useApi'
-import { actorName, departmentName, historyEvent } from '@/i18n/labels'
+import { actorName, departmentName, historyEvent, joinParts } from '@/i18n/labels'
 import { formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -123,7 +123,7 @@ export function HomePage() {
                         {e.requestId}
                       </Link>
                       <span>
-                        {actorName(t, e)} · {historyEvent(t, e)}
+                        {joinParts(actorName(t, e), historyEvent(t, e))}
                       </span>
                       <span className="ml-auto text-[13px] text-muted-foreground">{formatDateTime(e.at)}</span>
                     </li>

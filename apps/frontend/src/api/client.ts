@@ -1,14 +1,11 @@
 import type {
   CatalogItem,
-  DashboardStats,
   Department,
   NewRequestInput,
   NewUserInput,
-  Page,
   Permission,
   PurchaseRequest,
   RequestAction,
-  RequestQuery,
   Role,
   Session,
   Settings,
@@ -35,13 +32,15 @@ export interface ApiClient {
     demoAccounts(): Promise<DemoAccount[]>
   }
   requests: {
-    list(query?: RequestQuery): Promise<Page<PurchaseRequest>>
+    /** Every request the user can see. domain/reports.ts turns them into pages and totals. */
+    list(): Promise<PurchaseRequest[]>
     get(id: string): Promise<PurchaseRequest>
+    /** With submit, the result can still be a draft: it was saved, but it could not be submitted. */
     create(input: NewRequestInput, submit: boolean): Promise<PurchaseRequest>
+    /** Only for a draft, by the person who created it. */
+    update(id: string, input: NewRequestInput, submit: boolean): Promise<PurchaseRequest>
     /** Runs a workflow action. "delete" resolves to null; "copy" resolves to the new draft. */
     act(id: string, action: RequestAction, comment?: string): Promise<PurchaseRequest | null>
-    inbox(): Promise<PurchaseRequest[]>
-    dashboard(): Promise<DashboardStats>
   }
   users: {
     list(): Promise<User[]>

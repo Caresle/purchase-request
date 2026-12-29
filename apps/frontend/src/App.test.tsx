@@ -91,6 +91,53 @@ describe('app smoke tests', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Agrega un título corto.')
   })
 
+  it('lists everything wrong with a new request and marks the fields', async () => {
+    const user = await renderApp('/requests/new')
+    await signInAs(user, /Ana Ruiz/)
+    await user.type(await screen.findByLabelText('Unit price for item 1'), '10')
+    await user.clear(screen.getByLabelText('Quantity for item 1'))
+    await user.type(screen.getByLabelText('Quantity for item 1'), '1.5')
+    await user.click(screen.getByRole('button', { name: 'Submit for approval' }))
+
+    const alert = await screen.findByRole('alert')
+    expect(within(alert).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Add a short title.',
+      'Choose a vendor.',
+      'The quantity must be a whole number.',
+      'Write the name of the item.',
+    ])
+    expect(screen.getByLabelText('What do you need?')).toBeInvalid()
+    expect(screen.getByLabelText('Quantity for item 1')).toBeInvalid()
+    expect(screen.getByLabelText('Unit price for item 1')).toBeValid()
+  })
+
+  it('changes a draft and submits it', async () => {
+    const user = await renderApp('/requests/PR-1042')
+    await signInAs(user, /Ana Ruiz/)
+    await user.click(await screen.findByRole('link', { name: 'Edit draft' }))
+    const title = await screen.findByLabelText('What do you need?')
+    expect(title).toHaveValue('Shop lights for area C')
+    await user.clear(title)
+    await user.type(title, 'Lights for area D')
+    await user.click(screen.getByRole('button', { name: 'Submit for approval' }))
+    expect(await screen.findByRole('heading', { name: 'Lights for area D' })).toBeInTheDocument()
+    expect(await screen.findByText('PR-1042 sent for manager approval')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Edit draft' })).not.toBeInTheDocument()
+  })
+
+  it('a new user needs a name, an email, and a password', async () => {
+    const user = await renderApp('/admin/users')
+    await signInAs(user, /Diego Paz/)
+    await user.click(await screen.findByRole('button', { name: 'Add user' }))
+    await user.click(screen.getByRole('button', { name: 'Create user' }))
+    const alert = await screen.findByRole('alert')
+    expect(within(alert).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Enter a name.',
+      'Enter a valid email.',
+      'Enter a password.',
+    ])
+  })
+
   it('the theme button cycles system → light → dark and remembers it', async () => {
     const user = await renderApp('/login')
     await user.click(await screen.findByRole('button', { name: /Theme: system/ }))

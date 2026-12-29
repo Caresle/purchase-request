@@ -2,8 +2,9 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { ApiClient } from '../client'
+import type { NewRequestInput } from '../types'
 import { createHttpClient } from './httpClient'
-import type { UserRow } from './mappers'
+import type { RequestRow, UserRow } from './mappers'
 
 type Reply = [status: number, body: unknown]
 
@@ -126,5 +127,134 @@ describe('vendors', () => {
   it('lists them with text ids', async () => {
     replies['GET /vendors/'] = [200, [{ vendor_id: 1, name: 'Acme Corporation', is_active: true }]]
     expect(await api.vendors.list()).toEqual([{ id: '1', name: 'Acme Corporation', active: true }])
+  })
+})
+
+describe('requests', () => {
+  const at = (minute: number) => `2026-12-29T20:0${minute}:00.1234567`
+  const row = (extra: Partial<RequestRow> = {}): RequestRow => ({
+    request_id: 12,
+    name: 'Welding supplies',
+    department_id: 10,
+    department: 'Production',
+    vendor_id: 1,
+    vendor: 'Acme Corporation',
+    description: null,
+    status: 'draft',
+    user_id: 9,
+    username: 'Ana Ruiz',
+    created_at: at(0),
+    needed_by: '2027-01-15T00:00:00',
+    details: [{ item_name: 'Wire', qty: 10, unit_price: 45.5 }],
+    history: [],
+    ...extra,
+  })
+  const input: NewRequestInput = {
+    title: 'Welding supplies',
+    departmentId: '10',
+    vendorId: '1',
+    neededBy: '2027-01-15',
+    justification: '',
+    lines: [{ itemId: null, description: 'Wire', quantity: 10, unitPrice: 45.5 }],
+  }
+  const body = {
+    name: 'Welding supplies',
+    department_id: 10,
+    vendor_id: 1,
+    description: null,
+    needed_by: '2027-01-15',
+    details: [{ item_name: 'Wire', qty: 10, unit_price: 45.5 }],
+  }
+  const names = () => calls.map((c) => c.call)
+
+  it('turns a row into a request, with the dates as UTC', async () => {
+    replies['GET /requests/12'] = [200, row()]
+    expect(await api.requests.get('PR-12')).toMatchObject({
+      id: 'PR-12',
+      title: 'Welding supplies',
+      departmentId: '10',
+      requesterId: '9',
+      vendorName: 'Acme Corporation',
+      neededBy: '2027-01-15',
+      justification: '',
+      lines: input.lines,
+      history: [{ at: '2026-12-29T20:00:00.123Z', actorName: 'Ana Ruiz', event: 'created' }],
+    })
+  })
+
+  it('knows what happened from the status changes, and only who submitted it', async () => {
+    const history = (['submitted', 'hold', 'submitted', 'director', 'hold', 'director', 'approved'] as const).map(
+      (status, i) => ({ status, created_at: at(i + 1) }),
+    )
+    replies['GET /requests/12'] = [200, row({ status: 'approved', history })]
+    const r = await api.requests.get('PR-12')
+    expect(r.history.map((h) => h.event)).toEqual([
+      'created',
+      'submitted',
+      'held',
+      'back_in_review',
+      'escalated',
+      'held',
+      'back_in_review',
+      'approved_director',
+    ])
+    expect(r.history.map((h) => h.actorName)).toEqual(['Ana Ruiz', 'Ana Ruiz', '', '', '', '', '', ''])
+  })
+
+  it('resumes to the review step it was in', async () => {
+    const history = (['submitted', 'director', 'hold'] as const).map((status, i) => ({ status, created_at: at(i + 1) }))
+    replies['GET /requests/12'] = [200, row({ status: 'hold', history })]
+    replies['PUT /requests/12/status'] = [200, { status: 'director' }]
+    expect((await api.requests.get('PR-12')).stage).toBe('director')
+    await api.requests.act('PR-12', 'resume')
+    expect(calls.find((c) => c.call.startsWith('PUT'))?.body).toEqual({ status: 'director' })
+  })
+
+  it('creates and submits', async () => {
+    replies['POST /requests/'] = [201, { request_id: 12 }]
+    replies['PUT /requests/12/status'] = [200, { status: 'submitted' }]
+    replies['GET /requests/12'] = [200, row({ status: 'submitted' })]
+    expect((await api.requests.create(input, true)).status).toBe('submitted')
+    expect(names()).toEqual(['POST /requests/', 'PUT /requests/12/status', 'GET /requests/12'])
+    expect(calls[0].body).toEqual(body)
+  })
+
+  it('returns the saved draft when it cannot be submitted, so it is not created twice', async () => {
+    replies['POST /requests/'] = [201, { request_id: 12 }]
+    replies['PUT /requests/12/status'] = [500, '']
+    replies['GET /requests/12'] = [200, row()]
+    expect(await api.requests.create(input, true)).toMatchObject({ id: 'PR-12', status: 'draft' })
+  })
+
+  it('updates a draft', async () => {
+    replies['PUT /requests/12'] = [200, {}]
+    replies['GET /requests/12'] = [200, row()]
+    await api.requests.update('PR-12', input, false)
+    expect(calls[0]).toMatchObject({ call: 'PUT /requests/12', body })
+  })
+
+  it('deletes and copies', async () => {
+    replies['DELETE /requests/12'] = [200, {}]
+    expect(await api.requests.act('PR-12', 'delete')).toBeNull()
+
+    replies['GET /requests/12'] = [200, row({ status: 'rejected' })]
+    replies['POST /requests/'] = [201, { request_id: 13 }]
+    replies['GET /requests/13'] = [200, row({ request_id: 13 })]
+    expect((await api.requests.act('PR-12', 'copy'))?.id).toBe('PR-13')
+    expect(calls.find((c) => c.call.startsWith('POST'))?.body).toEqual({ ...body, name: 'Welding supplies (copy)' })
+  })
+
+  it.each([
+    ['A vendor is required to submit the request', 400, 'validation.vendor'],
+    ['details[2]: qty must be a whole number, 0 or more', 400, 'validation.quantity'],
+    ['The request cannot change to that status', 409, 'errors.actionNotAllowed'],
+  ])('translates "%s"', async (message, status, key) => {
+    replies['PUT /requests/12/status'] = [status, { error: message }]
+    expect(await error(api.requests.act('PR-12', 'submit'))).toMatchObject({ status, key, params: { id: 'PR-12' } })
+  })
+
+  it('does not call the API with an id that cannot exist', async () => {
+    expect(await error(api.requests.get('nope'))).toMatchObject({ status: 404 })
+    expect(calls).toEqual([])
   })
 })

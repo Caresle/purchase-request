@@ -94,6 +94,7 @@ export const en = {
       rejected: 'Rejected',
       answered: 'Answered and sent back',
       resumed: 'Resumed review',
+      back_in_review: 'Back in review',
       retried: 'Retried ERP sync',
       po_created: 'Purchase order created in Mock ERP',
       erp_failed: 'ERP sync failed',
@@ -109,6 +110,7 @@ export const en = {
     },
   },
   actions: {
+    edit: 'Edit draft',
     submit: 'Submit for approval',
     delete: 'Delete draft',
     answer: 'Answer and send back',
@@ -138,6 +140,7 @@ export const en = {
       poCreated: '{{id}}: {{po}} created in Mock ERP',
       erpFailed: '{{id}}: ERP sync failed',
       draftSaved: '{{id}} saved as a draft',
+      submitFailed: '{{id}} was saved as a draft, but it could not be submitted. Try again from here.',
     },
   },
   common: {
@@ -218,6 +221,7 @@ export const en = {
   },
   newRequest: {
     title: 'New purchase request',
+    editTitle: 'Edit request {{id}}',
     subtitle: 'Choose the vendor and list what you need.',
     what: 'What do you need?',
     whatPlaceholder: 'e.g. Safety gloves for line 1',
@@ -354,6 +358,11 @@ export const en = {
     department: 'Choose a department.',
     vendor: 'Choose a vendor.',
     lines: 'Each item needs a quantity and a price.',
+    items: 'Add at least one item.',
+    itemName: 'Write the name of the item.',
+    quantity: 'The quantity must be a whole number.',
+    price: 'The price must be a number, 0 or more.',
+    date: 'Enter a valid date.',
     name: 'Enter a name.',
     tooLong: 'Use 255 characters or fewer.',
     roleName: 'Enter a role name.',

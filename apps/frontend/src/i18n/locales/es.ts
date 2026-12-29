@@ -96,6 +96,7 @@ export const es: Translation = {
       rejected: 'Rechazada',
       answered: 'Respondida y devuelta',
       resumed: 'Revisión reanudada',
+      back_in_review: 'De vuelta en revisión',
       retried: 'Reintento de envío al ERP',
       po_created: 'Orden de compra creada en Mock ERP',
       erp_failed: 'Falló el envío al ERP',
@@ -111,6 +112,7 @@ export const es: Translation = {
     },
   },
   actions: {
+    edit: 'Editar borrador',
     submit: 'Enviar para aprobación',
     delete: 'Eliminar borrador',
     answer: 'Responder y devolver',
@@ -140,6 +142,7 @@ export const es: Translation = {
       poCreated: '{{id}}: {{po}} creada en Mock ERP',
       erpFailed: '{{id}}: falló el envío al ERP',
       draftSaved: '{{id}} guardada como borrador',
+      submitFailed: '{{id}} se guardó como borrador, pero no se pudo enviar. Intenta de nuevo desde aquí.',
     },
   },
   common: {
@@ -220,6 +223,7 @@ export const es: Translation = {
   },
   newRequest: {
     title: 'Nueva solicitud de compra',
+    editTitle: 'Editar solicitud {{id}}',
     subtitle: 'Elige el proveedor y anota lo que necesitas.',
     what: '¿Qué necesitas?',
     whatPlaceholder: 'p. ej. Guantes de seguridad para la línea 1',
@@ -363,6 +367,11 @@ export const es: Translation = {
     department: 'Elige un departamento.',
     vendor: 'Elige un proveedor.',
     lines: 'Cada artículo necesita cantidad y precio.',
+    items: 'Agrega al menos un artículo.',
+    itemName: 'Escribe el nombre del artículo.',
+    quantity: 'La cantidad debe ser un número entero.',
+    price: 'El precio debe ser un número, 0 o más.',
+    date: 'Escribe una fecha válida.',
     name: 'Escribe un nombre.',
     tooLong: 'Usa 255 caracteres o menos.',
     roleName: 'Escribe un nombre para el rol.',

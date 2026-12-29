@@ -75,6 +75,10 @@ export function assertAllowed(r: PurchaseRequest, action: RequestAction, actor: 
   }
 }
 
+/** A draft can be changed only by the person who created it. */
+export const canEdit = (r: PurchaseRequest, actor: Actor) =>
+  r.status === 'draft' && isOwn(r, actor) && can(actor, 'create_request')
+
 /** Requests waiting on this actor: approvals, ERP retries, and their own requests on hold. */
 export function isInInbox(r: PurchaseRequest, actor: Actor): boolean {
   if (!actor.user.active) return false

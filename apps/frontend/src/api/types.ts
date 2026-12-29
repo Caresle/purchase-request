@@ -63,6 +63,7 @@ export interface LineItem {
 /**
  * What happened, as a code the UI translates. Free text (comments, PO numbers, ERP messages)
  * goes in `note`; values a translation needs go in `params`.
+ * `back_in_review` is answered or resumed, when the API doesn't tell which one.
  */
 export const HISTORY_EVENTS = [
   'created',
@@ -75,6 +76,7 @@ export const HISTORY_EVENTS = [
   'rejected',
   'answered',
   'resumed',
+  'back_in_review',
   'retried',
   'po_created',
   'erp_failed',
@@ -84,6 +86,7 @@ export type HistoryEvent = (typeof HISTORY_EVENTS)[number]
 export interface HistoryEntry {
   at: string
   actorId: string | null
+  /** Empty when the API doesn't tell who did it. */
   actorName: string
   event: HistoryEvent
   note: string

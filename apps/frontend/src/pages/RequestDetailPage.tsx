@@ -1,7 +1,7 @@
 import { ArrowLeft } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link, Navigate, useParams } from 'react-router'
-import { isApiError } from '@/api'
+import { isApiError, isMock } from '@/api'
 import type { PurchaseRequest } from '@/api/types'
 import { Panel, QueryState } from '@/components/common/Panel'
 import { ActionBar } from '@/components/requests/ActionBar'
@@ -11,7 +11,7 @@ import { formatMXN, lineSubtotal, requestTotal } from '@/domain/money'
 import { availableActions, progressSteps } from '@/domain/workflow'
 import { useActor } from '@/hooks/useActor'
 import { useRequest, useSettings, useWhoCan } from '@/hooks/useApi'
-import { actorName, departmentName, historyEvent, historyNote } from '@/i18n/labels'
+import { actorName, departmentName, historyEvent, historyNote, joinParts } from '@/i18n/labels'
 import { formatDate, formatDateTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -35,7 +35,7 @@ function WaitingHint({ request: r }: { request: PurchaseRequest }) {
             ? t('detail.hints.hold', { name: r.requesterName })
             : s === 'failed'
               ? t('detail.hints.failed', { names: names(retry.data) })
-              : s === 'approved'
+              : s === 'approved' && isMock
                 ? t('detail.hints.approved')
                 : ''
   return text ? <p className="mt-3 text-sm text-muted-foreground">{text}</p> : null
@@ -95,7 +95,7 @@ export function RequestDetailPage() {
                       [t('detail.requester'), r.requesterName],
                       [t('detail.vendor'), r.vendorName],
                       [t('detail.neededBy'), formatDate(r.neededBy)],
-                      [t('detail.erp'), 'Mock ERP'],
+                      ...(isMock ? [[t('detail.erp'), 'Mock ERP']] : []),
                     ].map(([k, v]) => (
                       <div key={k}>
                         <dt className="text-muted-foreground">{k}</dt>
@@ -152,7 +152,7 @@ export function RequestDetailPage() {
                       />
                       <p className="leading-snug font-semibold">{historyEvent(t, e)}</p>
                       <p className="text-[13px] text-muted-foreground">
-                        {actorName(t, e)} · {formatDateTime(e.at)}
+                        {joinParts(actorName(t, e), formatDateTime(e.at))}
                       </p>
                       {note && <p className="mt-1 rounded-xl bg-muted px-2.5 py-1.5 text-sm">{note}</p>}
                     </li>
