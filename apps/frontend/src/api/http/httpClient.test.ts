@@ -83,3 +83,34 @@ describe('errors', () => {
     expect(await error(api.auth.me())).toMatchObject({ status: 0, code: 'network', key: 'errors.network' })
   })
 })
+
+describe('users', () => {
+  it('creates a user with the names of the API', async () => {
+    replies['POST /users/'] = [201, { message: 'User created', user_id: 9 }]
+    replies['GET /users/9'] = [200, ana]
+    const u = await api.users.create({ name: 'Ana Ruiz', email: ana.email, password: 'secret', roleId: '2' })
+    expect(u.id).toBe('9')
+    expect(calls[0].body).toEqual({ username: 'Ana Ruiz', email: ana.email, password: 'secret', role_id: 2 })
+  })
+
+  it('explains that the email is taken', async () => {
+    replies['POST /users/'] = [409, { error: 'Email already in use' }]
+    const e = await error(api.users.create({ name: 'A', email: 'a@b.c', password: 'x', roleId: '2' }))
+    expect(e).toMatchObject({ code: 'conflict', key: 'errors.emailTaken' })
+  })
+
+  it('changes the role and keeps the other fields, without touching the password', async () => {
+    replies['GET /users/9'] = [200, ana]
+    replies['PUT /users/9'] = [200, { message: 'User updated' }]
+    expect((await api.users.setRole('9', '3')).roleId).toBe('3')
+    expect(calls[1].body).toEqual({ username: 'Ana Ruiz', email: ana.email, role_id: 3 })
+  })
+
+  it('deactivates with DELETE; reactivating is not in the API', async () => {
+    replies['GET /users/9'] = [200, ana]
+    replies['DELETE /users/9'] = [200, { message: 'User deleted' }]
+    expect((await api.users.setActive('9', false)).active).toBe(false)
+    expect(calls.at(-1)?.call).toBe('DELETE /users/9')
+    expect(await error(api.users.setActive('9', true))).toMatchObject({ code: 'not_available' })
+  })
+})

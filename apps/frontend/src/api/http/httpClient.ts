@@ -1,7 +1,7 @@
 import axios, { type AxiosInstance } from 'axios'
 import type { ApiClient, TokenSource } from '../client'
 import { notAvailable, toApiError } from './errors'
-import { toSession, type UserRow } from './mappers'
+import { toRole, toSession, toUser, type RoleRow, type UserRow } from './mappers'
 
 /** Talks to the Flask API in apps/api. */
 export function createHttpClient(baseURL: string, getToken: TokenSource): ApiClient {
@@ -19,6 +19,10 @@ export function createHttpClient(baseURL: string, getToken: TokenSource): ApiCli
   // The collection routes end in "/": without it Flask answers with a redirect
   const get = async <T>(url: string, params?: object) => (await http.get<T>(url, { params })).data
   const post = async <T>(url: string, body?: unknown) => (await http.post<T>(url, body)).data
+  const put = async <T>(url: string, body?: unknown) => (await http.put<T>(url, body)).data
+  const del = async <T>(url: string) => (await http.delete<T>(url)).data
+
+  const getUser = async (id: string) => toUser(await get<UserRow>(`/users/${id}`))
 
   return {
     auth: {
@@ -38,14 +42,33 @@ export function createHttpClient(baseURL: string, getToken: TokenSource): ApiCli
       dashboard: notAvailable,
     },
     users: {
-      list: notAvailable,
-      whoCan: notAvailable,
-      create: notAvailable,
-      setRole: notAvailable,
-      setActive: notAvailable,
+      list: async () => (await get<UserRow[]>('/users/')).map(toUser),
+      whoCan: (permission) => get('/users/who-can', { permission }),
+      create: async ({ name, email, password, roleId }) => {
+        const { user_id } = await post<{ user_id: number }>('/users/', {
+          username: name,
+          email,
+          password,
+          role_id: Number(roleId),
+        })
+        return getUser(String(user_id))
+      },
+      setRole: async (id, roleId) => {
+        // The API updates the whole user, so the other fields are sent as they are
+        const user = await getUser(id)
+        await put(`/users/${id}`, { username: user.name, email: user.email, role_id: Number(roleId) })
+        return { ...user, roleId }
+      },
+      setActive: async (id, active) => {
+        // Inactive users are not in the list, and there is no endpoint to bring them back
+        if (active) return notAvailable()
+        const user = await getUser(id)
+        await del(`/users/${id}`)
+        return { ...user, active }
+      },
     },
     roles: {
-      list: notAvailable,
+      list: async () => (await get<RoleRow[]>('/roles/')).map(toRole),
       create: notAvailable,
       setPermission: notAvailable,
     },

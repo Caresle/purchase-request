@@ -306,12 +306,13 @@ export function createMockClient(opts: MockClientOptions): MockClient {
       create: (input) =>
         handle(async () => {
           await currentActor('manage_users')
-          const data = newUserSchema.parse(input)
+          // Mock mode: any password works, so it is not saved
+          const { password: _password, ...data } = newUserSchema.parse(input)
           if (db.users.some((u) => u.email.toLowerCase() === data.email)) {
             throw fail(409, 'conflict', 'errors.emailTaken')
           }
           if (!db.roles.some((r) => r.id === data.roleId)) throw fail(422, 'validation', 'errors.roleRequired')
-          const user: User = { id: `u${db.nextUserNumber++}`, ...data, active: true, lastSignInAt: null }
+          const user: User = { id: `u${db.nextUserNumber++}`, ...data, department: null, active: true, lastSignInAt: null }
           db.users = [...db.users, user]
           return user
         }),

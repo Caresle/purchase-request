@@ -167,7 +167,7 @@ export interface NewRequestInput {
 export interface NewUserInput {
   name: string
   email: string
-  department: Department
+  password: string
   roleId: string
 }
 

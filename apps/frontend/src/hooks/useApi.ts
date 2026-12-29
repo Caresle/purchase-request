@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient, type QueryKey } from '@tanstack/react-query'
 import { useCallback } from 'react'
 import { toast } from 'sonner'
 import { api } from '@/api'
@@ -26,6 +26,7 @@ export const qk = {
   requests: (q: RequestQuery) => ['requests', 'list', q] as const,
   request: (id: string) => ['requests', 'detail', id] as const,
   dashboard: ['requests', 'dashboard'] as const,
+  allUsers: ['users'] as const,
   whoCan: (p: Permission) => ['users', 'who-can', p] as const,
   users: ['users', 'list'] as const,
   roles: ['roles'] as const,
@@ -38,8 +39,8 @@ const hasApproved = (rs: PurchaseRequest[] | undefined) => !!rs?.some((r) => r.s
 /** While a request is being sent to the ERP, poll so the UI sees the result. */
 const ERP_POLL_MS = 800
 
-/** Everything server-side may have changed: refetch it all (cheap with the mock). */
-export const refreshAll = (qc: QueryClient) => qc.invalidateQueries()
+/** Refetches what a mutation changed: every query under that key, or all of them without one. */
+const refresh = (qc: QueryClient, queryKey?: QueryKey) => qc.invalidateQueries({ queryKey })
 
 // ---- Auth ---------------------------------------------------------------------
 
@@ -115,7 +116,7 @@ async function watchErp(qc: QueryClient, id: string) {
     await new Promise((r) => setTimeout(r, ERP_POLL_MS))
     const r = await api.requests.get(id).catch(() => null)
     if (!r || r.status === 'approved') continue
-    await refreshAll(qc)
+    await refresh(qc)
     if (r.status === 'sent') toast.success(t('actions.toasts.poCreated', { id: r.id, po: r.poNumber ?? '' }))
     else if (r.status === 'failed') toast.error(t('actions.toasts.erpFailed', { id: r.id }))
     return
@@ -135,7 +136,7 @@ export function useRequestAction() {
     mutationFn: (v: { id: string; action: RequestAction; comment?: string }) =>
       api.requests.act(v.id, v.action, v.comment),
     onSuccess: async (r, v) => {
-      await refreshAll(qc)
+      await refresh(qc)
       toast(actionToast(v.action, r, v.id))
       if (r?.status === 'approved') void watchErp(qc, r.id)
     },
@@ -148,7 +149,7 @@ export function useCreateRequest() {
   return useMutation({
     mutationFn: (v: { input: NewRequestInput; submit: boolean }) => api.requests.create(v.input, v.submit),
     onSuccess: async (r, v) => {
-      await refreshAll(qc)
+      await refresh(qc)
       toast(t(v.submit ? 'actions.toasts.submit' : 'actions.toasts.draftSaved', { id: r.id }))
     },
   })
@@ -165,13 +166,24 @@ export const useUsers = () => useQuery({ queryKey: qk.users, queryFn: api.users.
 export const useRoles = () => useQuery({ queryKey: qk.roles, queryFn: api.roles.list })
 export const useSettings = () => useQuery({ queryKey: qk.settings, queryFn: api.settings.get })
 
-/** Shared shape for admin mutations: refetch everything, toast the result, toast errors. */
-function useAdminMutation<V, R>(fn: (v: V) => Promise<R>, message: (r: R, v: V) => string, toastErrors = true) {
+interface AdminMutationOptions {
+  /** What to refetch after it. Everything by default: a role or a setting can change any page. */
+  refetch?: QueryKey
+  /** False when the form shows the error itself. */
+  toastErrors?: boolean
+}
+
+/** Shared shape for admin mutations: refetch, toast the result, toast errors. */
+function useAdminMutation<V, R>(
+  fn: (v: V) => Promise<R>,
+  message: (r: R, v: V) => string,
+  { refetch, toastErrors = true }: AdminMutationOptions = {},
+) {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: fn,
     onSuccess: async (r, v) => {
-      await refreshAll(qc)
+      await refresh(qc, refetch)
       const m = message(r, v)
       if (m) toast(m)
     },
@@ -180,18 +192,23 @@ function useAdminMutation<V, R>(fn: (v: V) => Promise<R>, message: (r: R, v: V) 
 }
 
 export const useCreateUser = () =>
-  useAdminMutation((v: NewUserInput) => api.users.create(v), (u) => t('users.toasts.added', { name: u.name }), false)
+  useAdminMutation((v: NewUserInput) => api.users.create(v), (u) => t('users.toasts.added', { name: u.name }), {
+    refetch: qk.allUsers,
+    toastErrors: false,
+  })
 
 export const useSetUserRole = () =>
   useAdminMutation(
     (v: { userId: string; roleId: string; roleName: string }) => api.users.setRole(v.userId, v.roleId),
     (u, v) => t('users.toasts.roleChanged', { name: u.name, role: v.roleName }),
+    { refetch: qk.allUsers },
   )
 
 export const useSetUserActive = () =>
   useAdminMutation(
     (v: { userId: string; active: boolean }) => api.users.setActive(v.userId, v.active),
     (u) => t(u.active ? 'users.toasts.reactivated' : 'users.toasts.deactivated', { name: u.name }),
+    { refetch: qk.allUsers },
   )
 
 export const useCreateRole = () =>

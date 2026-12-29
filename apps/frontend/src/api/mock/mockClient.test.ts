@@ -237,9 +237,10 @@ describe('inbox and dashboard', () => {
 describe('admin', () => {
   it('users: create, change role, deactivate; not on yourself', async () => {
     await signIn(DIEGO)
-    const u = await api.users.create({ name: 'Pedro Lara', email: 'Pedro@Company.example', department: 'IT', roleId: 'requester' })
+    const u = await api.users.create({ name: 'Pedro Lara', email: 'Pedro@Company.example', password: 'x', roleId: 'requester' })
     expect(u.email).toBe('pedro@company.example')
-    await rejects(api.users.create({ name: 'X', email: 'pedro@company.example', department: 'IT', roleId: 'requester' }), 409)
+    expect(u).not.toHaveProperty('password')
+    await rejects(api.users.create({ name: 'X', email: 'pedro@company.example', password: 'x', roleId: 'requester' }), 409)
     expect((await api.users.setRole(u.id, 'manager')).roleId).toBe('manager')
     expect((await api.users.setActive(u.id, false)).active).toBe(false)
     await rejects(api.users.setActive('u6', false), 409)

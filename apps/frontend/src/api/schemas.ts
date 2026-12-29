@@ -1,6 +1,9 @@
 import { z } from 'zod'
 import { DEPARTMENTS } from './types'
 
+/** Size of the text columns in the database. */
+const MAX_TEXT = 255
+
 export const loginSchema = z.object({
   email: z.email('validation.email'),
   password: z.string().min(1, 'validation.password'),
@@ -35,14 +38,15 @@ export const submitRequestSchema = draftRequestSchema.extend({
 })
 
 export const newUserSchema = z.object({
-  name: z.string().trim().min(1, 'validation.name'),
+  name: z.string().trim().min(1, 'validation.name').max(MAX_TEXT, 'validation.tooLong'),
   email: z
     .string()
     .trim()
     .toLowerCase()
-    .regex(/^\S+@\S+\.\S+$/, 'validation.email'),
-  department: z.enum(DEPARTMENTS),
-  roleId: z.string().min(1),
+    .regex(/^\S+@\S+\.\S+$/, 'validation.email')
+    .max(MAX_TEXT, 'validation.tooLong'),
+  password: z.string().min(1, 'validation.password'),
+  roleId: z.string().min(1, 'errors.roleRequired'),
 })
 
 export const roleNameSchema = z.string().trim().min(1, 'validation.roleName').max(30, 'validation.roleNameLong')

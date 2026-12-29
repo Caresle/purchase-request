@@ -9,6 +9,9 @@ export interface ErrorBody {
 /** API message -> translation key. A message that is not here is shown as it comes. */
 const MESSAGES: Record<string, string> = {
   'Wrong email or password': 'errors.wrongCredentials',
+  'Email already in use': 'errors.emailTaken',
+  'Role not found': 'errors.roleNotFound',
+  'User not found': 'errors.userNotFound',
 }
 
 const BY_STATUS: Record<number, { code: ApiErrorCode; key?: string }> = {

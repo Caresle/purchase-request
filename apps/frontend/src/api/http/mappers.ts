@@ -26,11 +26,24 @@ export const toUser = (r: UserRow): User => ({
   active: r.is_active,
 })
 
+export interface RoleRow {
+  role_id: number
+  name: string
+  permissions: PermissionRow[]
+}
+
 const toPermissions = (rows: PermissionRow[]) =>
   rows.map((p) => p.text_key).filter((k): k is Permission => (PERMISSIONS as readonly string[]).includes(k))
+
+export const toRole = (r: RoleRow): Role => ({
+  id: String(r.role_id),
+  name: r.name,
+  description: '',
+  permissions: toPermissions(r.permissions),
+})
 
 export const toSession = (token: string, r: UserRow): Session => ({
   token,
   user: toUser(r),
-  role: { id: String(r.role_id), name: r.role_name, description: '', permissions: toPermissions(r.permissions) } satisfies Role,
+  role: toRole({ role_id: r.role_id, name: r.role_name, permissions: r.permissions }),
 })

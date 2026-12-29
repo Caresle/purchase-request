@@ -255,6 +255,7 @@ export const es: Translation = {
     name: 'Nombre completo',
     namePlaceholder: 'p. ej. Pedro Lara',
     email: 'Correo de trabajo',
+    password: 'Contraseña',
     create: 'Crear usuario',
     columns: {
       user: 'Usuario',
@@ -356,6 +357,7 @@ export const es: Translation = {
     vendor: 'Elige un proveedor.',
     lines: 'Cada artículo necesita cantidad y precio.',
     name: 'Escribe un nombre.',
+    tooLong: 'Usa 255 caracteres o menos.',
     roleName: 'Escribe un nombre para el rol.',
     roleNameLong: 'Usa 30 caracteres o menos.',
     limit: 'El límite no puede ser negativo.',

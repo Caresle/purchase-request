@@ -1,17 +1,20 @@
 import { Check, UserCheck, UserPlus, UserX, X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { firstIssue, newUserSchema } from '@/api/schemas'
-import { DEPARTMENTS, type Department, type Role } from '@/api/types'
+import { newUserSchema } from '@/api/schemas'
+import type { Role } from '@/api/types'
+import { FormAlert } from '@/components/common/FormAlert'
 import { IconButton } from '@/components/common/IconButton'
 import { PageTitle, Panel, QueryState } from '@/components/common/Panel'
 import { Chip } from '@/components/requests/StatusChip'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { roleKey } from '@/domain/permissions'
 import { useActor } from '@/hooks/useActor'
 import { useCreateUser, useRoles, useSetUserActive, useSetUserRole, useUsers } from '@/hooks/useApi'
-import { departmentName, roleName, translateError } from '@/i18n/labels'
+import { useFormErrors } from '@/hooks/useFormErrors'
+import { departmentName, roleName } from '@/i18n/labels'
 import { formatDateTime, initials } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
@@ -50,15 +53,16 @@ function AddUserForm({ roles, onDone }: { roles: Role[]; onDone: () => void }) {
   const create = useCreateUser()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
-  const [department, setDepartment] = useState<Department>('Production')
-  const [roleId, setRoleId] = useState('requester')
-  const [error, setError] = useState<unknown>(null)
+  const [password, setPassword] = useState('')
+  const [roleId, setRoleId] = useState(() => (roles.find((r) => roleKey(r) === 'requester') ?? roles[0])?.id ?? '')
+  const { errors, invalid, showIssues, showError, clear } = useFormErrors()
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    const parsed = newUserSchema.safeParse({ name, email, department, roleId })
-    if (!parsed.success) return setError(firstIssue(parsed.error))
-    create.mutate(parsed.data, { onSuccess: onDone, onError: setError })
+    const parsed = newUserSchema.safeParse({ name, email, password, roleId })
+    if (!parsed.success) return showIssues(parsed.error)
+    clear()
+    create.mutate(parsed.data, { onSuccess: onDone, onError: showError })
   }
 
   return (
@@ -69,27 +73,34 @@ function AddUserForm({ roles, onDone }: { roles: Role[]; onDone: () => void }) {
       <form id="add-user" onSubmit={submit} noValidate className="contents">
         <label className="grid gap-1">
           <span className="text-sm text-muted-foreground">{t('users.name')}</span>
-          <Input autoFocus placeholder={t('users.namePlaceholder')} value={name} onChange={(e) => setName(e.target.value)} />
+          <Input
+            autoFocus
+            placeholder={t('users.namePlaceholder')}
+            value={name}
+            aria-invalid={invalid('name')}
+            onChange={(e) => setName(e.target.value)}
+          />
         </label>
         <label className="grid gap-1">
           <span className="text-sm text-muted-foreground">{t('users.email')}</span>
-          <Input type="email" placeholder="name@company.example" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <Input
+            type="email"
+            placeholder="name@company.example"
+            value={email}
+            aria-invalid={invalid('email')}
+            onChange={(e) => setEmail(e.target.value)}
+          />
         </label>
-        <div className="grid gap-1">
-          <span className="text-sm text-muted-foreground">{t('common.department')}</span>
-          <Select value={department} onValueChange={(v) => setDepartment(v as Department)}>
-            <SelectTrigger className="w-full" aria-label={t('common.department')}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {DEPARTMENTS.map((d) => (
-                <SelectItem key={d} value={d}>
-                  {departmentName(t, d)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <label className="grid gap-1">
+          <span className="text-sm text-muted-foreground">{t('users.password')}</span>
+          <Input
+            type="password"
+            autoComplete="new-password"
+            value={password}
+            aria-invalid={invalid('password')}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </label>
         <div className="grid gap-1">
           <span className="text-sm text-muted-foreground">{t('common.role')}</span>
           <RoleSelect roles={roles} value={roleId} onChange={setRoleId} label={t('common.role')} />
@@ -98,11 +109,7 @@ function AddUserForm({ roles, onDone }: { roles: Role[]; onDone: () => void }) {
           <Check />
           {t('users.create')}
         </Button>
-        {error != null && (
-          <p role="alert" className="text-sm text-bad-foreground sm:col-span-2 lg:col-span-5">
-            {translateError(error, t)}
-          </p>
-        )}
+        <FormAlert errors={errors} className="sm:col-span-2 lg:col-span-5" />
       </form>
     </Panel>
   )
@@ -123,6 +130,16 @@ export function UsersPage() {
         const list = users.data!
         const roleList = roles.data!
         const active = list.filter((u) => u.active).length
+        // The API doesn't have these two for users: no column instead of an empty one
+        const hasDepartment = list.some((u) => u.department)
+        const hasSignIn = list.some((u) => u.lastSignInAt)
+        const columns = [
+          'user',
+          ...(hasDepartment ? (['department'] as const) : []),
+          'role',
+          'status',
+          ...(hasSignIn ? (['lastSignIn'] as const) : []),
+        ] as const
         return (
           <>
             <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
@@ -142,7 +159,7 @@ export function UsersPage() {
               <table className="stack w-full text-left">
                 <thead className="bg-muted text-sm">
                   <tr>
-                    {(['user', 'department', 'role', 'status', 'lastSignIn'] as const).map((h) => (
+                    {columns.map((h) => (
                       <th key={h} scope="col" className="p-3">
                         {t(`users.columns.${h}`)}
                       </th>
@@ -170,9 +187,11 @@ export function UsersPage() {
                             </span>
                           </div>
                         </td>
-                        <td data-label={t('users.columns.department')} className="sm:p-3">
-                          {departmentName(t, u.department)}
-                        </td>
+                        {hasDepartment && (
+                          <td data-label={t('users.columns.department')} className="sm:p-3">
+                            {departmentName(t, u.department)}
+                          </td>
+                        )}
                         <td data-label={t('users.columns.role')} className="sm:p-3">
                           <RoleSelect
                             roles={roleList}
@@ -189,12 +208,14 @@ export function UsersPage() {
                             {t(u.active ? 'users.active' : 'users.inactive')}
                           </Chip>
                         </td>
-                        <td
-                          data-label={t('users.columns.lastSignIn')}
-                          className="text-sm whitespace-nowrap text-muted-foreground sm:p-3"
-                        >
-                          {formatDateTime(u.lastSignInAt, t('users.never'))}
-                        </td>
+                        {hasSignIn && (
+                          <td
+                            data-label={t('users.columns.lastSignIn')}
+                            className="text-sm whitespace-nowrap text-muted-foreground sm:p-3"
+                          >
+                            {formatDateTime(u.lastSignInAt, t('users.never'))}
+                          </td>
+                        )}
                         <td data-label="" className="sm:p-3 sm:text-right">
                           <IconButton
                             side="left"
