@@ -25,9 +25,9 @@ MAX_INT = 2_147_483_647  # SQL Server int
 def _to_request(row):
     data = dict(row)
 
-    # The view returns details as a JSON string (NULL when there are none)
-    details = data.get("details")
-    data["details"] = json.loads(details) if details else []
+    # These two come as a JSON string (NULL when there are none)
+    for field in ("details", "history"):
+        data[field] = json.loads(data[field]) if data[field] else []
 
     for field in ("needed_by", "created_at", "updated_at"):
         if data.get(field) is not None:
