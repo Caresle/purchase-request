@@ -1,18 +1,20 @@
 class RequestQueries:
     @staticmethod
     def get_all():
-        # params: none
+        # params: :user_id (NULL for the requests of everyone)
         return """
             select * from v_pr_request
+            where :user_id is null or user_id = :user_id
             order by request_id desc
         """
 
     @staticmethod
     def get_by_id():
-        # params: :id
+        # params: :id, :user_id (NULL for the requests of everyone)
         return """
             select * from v_pr_request
             where request_id = :id
+                and (:user_id is null or user_id = :user_id)
         """
 
     @staticmethod
@@ -22,21 +24,6 @@ class RequestQueries:
             select user_id, vendor_id, status
             from tbl_pr_requests
             where request_id = :id
-        """
-
-    @staticmethod
-    def can_create():
-        # params: :user_id
-        return """
-            select 1
-            from tbl_pr_users u
-            join tbl_pr_roles r on r.role_id = u.role_id
-            join tbl_pr_permission_roles pr on pr.role_id = r.role_id
-            join tbl_pr_permissions p on p.permission_id = pr.permission_id
-            where u.user_id = :user_id
-                and u.is_active <> 0
-                and r.is_active <> 0
-                and p.text_key = 'create_request'
         """
 
     @staticmethod
