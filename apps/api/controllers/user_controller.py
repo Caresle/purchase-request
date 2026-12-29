@@ -1,5 +1,6 @@
 import json
 
+from auth import require_permission
 from database import db_session
 from queries.user_queries import UserQueries
 from sqlalchemy import text
@@ -7,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from flask import jsonify, request
 from werkzeug.security import generate_password_hash
 
-def _to_user(row):
+def to_user(row):
     user = dict(row)
     user.pop("password", None)  # never send the hash to the client
 
@@ -29,18 +30,21 @@ def _is_duplicate(error):
     # SQL Server: 2627 = unique constraint violation, 2601 = unique index violation
     return any(code in str(error.orig) for code in ("2627", "2601"))
 
+@require_permission("manage_users")
 def get_users():
     rows = db_session.execute(text(UserQueries.get_all())).mappings().all()
-    return jsonify([_to_user(row) for row in rows])
+    return jsonify([to_user(row) for row in rows])
 
+@require_permission("manage_users")
 def get_user(id):
     row = db_session.execute(text(UserQueries.get_by_id()), {"id": id}).mappings().first()
 
     if row is None:
         return jsonify({"error": "User not found"}), 404
 
-    return jsonify(_to_user(row))
+    return jsonify(to_user(row))
 
+@require_permission("manage_users")
 def create_user():
     data = request.get_json(silent=True) or {}
 
@@ -67,6 +71,7 @@ def create_user():
 
     return jsonify({"message": "User created"}), 201
 
+@require_permission("manage_users")
 def update_user(id):
     data = request.get_json(silent=True) or {}
 
@@ -100,6 +105,7 @@ def update_user(id):
 
     return jsonify({"message": "User updated"})
 
+@require_permission("manage_users")
 def delete_user(id):
     result = db_session.execute(text(UserQueries.delete()), {"id": id})
     db_session.commit()

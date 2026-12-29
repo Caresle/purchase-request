@@ -1,4 +1,5 @@
 import os
+import secrets
 
 from dotenv import load_dotenv
 from sqlalchemy import URL
@@ -23,3 +24,8 @@ class Config:
         port=DB_PORT,
         database=DB_NAME,
     )
+
+    # Signs the login tokens. When it is not set a random one is used, so everybody
+    # has to sign in again each time the API restarts.
+    SECRET_KEY = os.getenv("SECRET_KEY") or secrets.token_hex(32)
+    TOKEN_HOURS = int(os.getenv("TOKEN_HOURS", "8"))
