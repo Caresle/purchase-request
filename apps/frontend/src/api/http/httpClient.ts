@@ -6,9 +6,11 @@ import {
   toRole,
   toSession,
   toUser,
+  toVendor,
   type DepartmentRow,
   type RoleRow,
   type UserRow,
+  type VendorRow,
 } from './mappers'
 
 /** Talks to the Flask API in apps/api. */
@@ -78,6 +80,9 @@ export function createHttpClient(baseURL: string, getToken: TokenSource): ApiCli
     departments: {
       list: async () => (await get<DepartmentRow[]>('/departments/')).map(toDepartment),
     },
+    vendors: {
+      list: async () => (await get<VendorRow[]>('/vendors/')).map(toVendor),
+    },
     roles: {
       list: async () => (await get<RoleRow[]>('/roles/')).map(toRole),
       create: notAvailable,
@@ -89,8 +94,7 @@ export function createHttpClient(baseURL: string, getToken: TokenSource): ApiCli
       resetSampleData: notAvailable,
     },
     erp: {
-      vendors: notAvailable,
-      items: notAvailable,
+      items: async () => [], // no catalog in the API: the items are typed by hand
       sync: notAvailable,
     },
   }

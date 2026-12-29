@@ -218,7 +218,7 @@ export const en = {
   },
   newRequest: {
     title: 'New purchase request',
-    subtitle: 'Vendors and items come from Mock ERP.',
+    subtitle: 'Choose the vendor and list what you need.',
     what: 'What do you need?',
     whatPlaceholder: 'e.g. Safety gloves for line 1',
     vendor: 'Vendor',

@@ -55,6 +55,10 @@ export interface ApiClient {
     /** The active ones. */
     list(): Promise<Department[]>
   }
+  vendors: {
+    /** The active ones. */
+    list(): Promise<Vendor[]>
+  }
   roles: {
     list(): Promise<Role[]>
     create(name: string): Promise<Role>
@@ -67,7 +71,6 @@ export interface ApiClient {
     resetSampleData(): Promise<void>
   }
   erp: {
-    vendors(): Promise<Vendor[]>
     items(): Promise<CatalogItem[]>
     sync(): Promise<{ vendors: number; items: number; at: string }>
   }

@@ -121,3 +121,10 @@ describe('departments', () => {
     expect(await api.departments.list()).toEqual([{ id: '10', name: 'Production' }])
   })
 })
+
+describe('vendors', () => {
+  it('lists them with text ids', async () => {
+    replies['GET /vendors/'] = [200, [{ vendor_id: 1, name: 'Acme Corporation', is_active: true }]]
+    expect(await api.vendors.list()).toEqual([{ id: '1', name: 'Acme Corporation', active: true }])
+  })
+})

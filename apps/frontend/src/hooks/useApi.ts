@@ -32,7 +32,7 @@ export const qk = {
   departments: ['departments'] as const,
   roles: ['roles'] as const,
   settings: ['settings'] as const,
-  vendors: ['erp', 'vendors'] as const,
+  vendors: ['vendors'] as const,
   items: ['erp', 'items'] as const,
 }
 
@@ -161,9 +161,12 @@ export function useCreateRequest() {
 export const useDepartments = () =>
   useQuery({ queryKey: qk.departments, queryFn: api.departments.list, staleTime: 5 * 60_000 })
 
+// ---- Vendors ------------------------------------------------------------------
+
+export const useVendors = () => useQuery({ queryKey: qk.vendors, queryFn: api.vendors.list, staleTime: 5 * 60_000 })
+
 // ---- ERP catalog --------------------------------------------------------------
 
-export const useVendors = () => useQuery({ queryKey: qk.vendors, queryFn: api.erp.vendors, staleTime: 5 * 60_000 })
 export const useCatalog = () => useQuery({ queryKey: qk.items, queryFn: api.erp.items, staleTime: 5 * 60_000 })
 
 // ---- Admin --------------------------------------------------------------------

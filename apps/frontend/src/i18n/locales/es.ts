@@ -220,7 +220,7 @@ export const es: Translation = {
   },
   newRequest: {
     title: 'Nueva solicitud de compra',
-    subtitle: 'Los proveedores y artículos vienen de Mock ERP.',
+    subtitle: 'Elige el proveedor y anota lo que necesitas.',
     what: '¿Qué necesitas?',
     whatPlaceholder: 'p. ej. Guantes de seguridad para la línea 1',
     vendor: 'Proveedor',

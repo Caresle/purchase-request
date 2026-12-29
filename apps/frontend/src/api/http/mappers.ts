@@ -1,4 +1,4 @@
-import { PERMISSIONS, type Department, type Permission, type Role, type Session, type User } from '../types'
+import { PERMISSIONS, type Department, type Permission, type Role, type Session, type User, type Vendor } from '../types'
 
 /** Rows as the Flask API returns them, and how they become the types the app uses. */
 
@@ -31,6 +31,12 @@ export interface DepartmentRow {
   name: string
 }
 
+export interface VendorRow {
+  vendor_id: number
+  name: string
+  is_active: boolean
+}
+
 export interface RoleRow {
   role_id: number
   name: string
@@ -41,6 +47,8 @@ const toPermissions = (rows: PermissionRow[]) =>
   rows.map((p) => p.text_key).filter((k): k is Permission => (PERMISSIONS as readonly string[]).includes(k))
 
 export const toDepartment = (r: DepartmentRow): Department => ({ id: String(r.department_id), name: r.name })
+
+export const toVendor = (r: VendorRow): Vendor => ({ id: String(r.vendor_id), name: r.name, active: r.is_active })
 
 export const toRole = (r: RoleRow): Role => ({
   id: String(r.role_id),

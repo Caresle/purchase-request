@@ -337,6 +337,14 @@ export function createMockClient(opts: MockClientOptions): MockClient {
         }),
     },
 
+    vendors: {
+      list: () =>
+        handle(async () => {
+          await currentActor()
+          return erp.list_vendors()
+        }),
+    },
+
     roles: {
       list: () =>
         handle(async () => {
@@ -390,11 +398,6 @@ export function createMockClient(opts: MockClientOptions): MockClient {
     },
 
     erp: {
-      vendors: () =>
-        handle(async () => {
-          await currentActor()
-          return erp.list_vendors()
-        }),
       items: () =>
         handle(async () => {
           await currentActor()
