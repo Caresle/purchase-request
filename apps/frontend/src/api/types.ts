@@ -1,5 +1,5 @@
 /**
- * Data contracts shared by the mock API and the future FastAPI backend.
+ * Data the app works with. The mock API stores it like this; for the Flask API see http/mappers.ts.
  * Dates are ISO-8601 strings, money is MXN as a plain number.
  */
 
@@ -15,15 +15,10 @@ export const PERMISSIONS = [
 ] as const
 export type Permission = (typeof PERMISSIONS)[number]
 
-export const DEPARTMENTS = [
-  'Production',
-  'Maintenance',
-  'IT',
-  'Quality',
-  'Warehouse',
-  'Operations',
-] as const
-export type Department = (typeof DEPARTMENTS)[number]
+export interface Department {
+  id: string
+  name: string
+}
 
 export const REQUEST_STATUSES = [
   'draft',
@@ -51,7 +46,8 @@ export interface User {
   id: string
   name: string
   email: string
-  department: Department
+  /** Name of the department. */
+  department: string | null
   roleId: string
   active: boolean
   lastSignInAt: string | null
@@ -67,6 +63,7 @@ export interface LineItem {
 /**
  * What happened, as a code the UI translates. Free text (comments, PO numbers, ERP messages)
  * goes in `note`; values a translation needs go in `params`.
+ * `back_in_review` is answered or resumed, when the API doesn't tell which one.
  */
 export const HISTORY_EVENTS = [
   'created',
@@ -79,6 +76,7 @@ export const HISTORY_EVENTS = [
   'rejected',
   'answered',
   'resumed',
+  'back_in_review',
   'retried',
   'po_created',
   'erp_failed',
@@ -88,6 +86,7 @@ export type HistoryEvent = (typeof HISTORY_EVENTS)[number]
 export interface HistoryEntry {
   at: string
   actorId: string | null
+  /** Empty when the API doesn't tell who did it. */
   actorName: string
   event: HistoryEvent
   note: string
@@ -97,7 +96,9 @@ export interface HistoryEntry {
 export interface PurchaseRequest {
   id: string
   title: string
-  department: Department
+  departmentId: string | null
+  /** Name of the department. */
+  department: string | null
   requesterId: string
   requesterName: string
   vendorId: string | null
@@ -157,7 +158,7 @@ export interface Page<T> {
 
 export interface NewRequestInput {
   title: string
-  department: Department
+  departmentId: string | null
   vendorId: string | null
   neededBy: string | null
   justification: string
@@ -167,7 +168,7 @@ export interface NewRequestInput {
 export interface NewUserInput {
   name: string
   email: string
-  department: Department
+  password: string
   roleId: string
 }
 
@@ -183,7 +184,7 @@ export interface DashboardStats {
   erpIssues: number
   inboxCount: number
   byStatus: { status: RequestStatus; count: number }[]
-  spendingByDepartment: { department: Department; total: number }[]
+  spendingByDepartment: { department: string | null; total: number }[]
   recentActivity: ActivityEntry[]
 }
 

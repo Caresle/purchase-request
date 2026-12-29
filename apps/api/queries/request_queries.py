@@ -1,18 +1,32 @@
+# The view plus "history": the status changes saved in the translog, as JSON
+SELECT_REQUESTS = """
+            select
+                r.*,
+                (
+                    select t.status, t.created_at
+                    from tbl_pr_translog t
+                    where t.request_id = r.request_id
+                    order by t.translog_id
+                    for json path
+                ) history
+            from v_pr_request r
+"""
+
 class RequestQueries:
     @staticmethod
     def get_all():
-        # params: none
-        return """
-            select * from v_pr_request
-            order by request_id desc
+        # params: :user_id (NULL for the requests of everyone)
+        return SELECT_REQUESTS + """
+            where :user_id is null or r.user_id = :user_id
+            order by r.request_id desc
         """
 
     @staticmethod
     def get_by_id():
-        # params: :id
-        return """
-            select * from v_pr_request
-            where request_id = :id
+        # params: :id, :user_id (NULL for the requests of everyone)
+        return SELECT_REQUESTS + """
+            where r.request_id = :id
+                and (:user_id is null or r.user_id = :user_id)
         """
 
     @staticmethod
@@ -22,21 +36,6 @@ class RequestQueries:
             select user_id, vendor_id, status
             from tbl_pr_requests
             where request_id = :id
-        """
-
-    @staticmethod
-    def can_create():
-        # params: :user_id
-        return """
-            select 1
-            from tbl_pr_users u
-            join tbl_pr_roles r on r.role_id = u.role_id
-            join tbl_pr_permission_roles pr on pr.role_id = r.role_id
-            join tbl_pr_permissions p on p.permission_id = pr.permission_id
-            where u.user_id = :user_id
-                and u.is_active <> 0
-                and r.is_active <> 0
-                and p.text_key = 'create_request'
         """
 
     @staticmethod

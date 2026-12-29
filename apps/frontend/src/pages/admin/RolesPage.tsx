@@ -5,7 +5,7 @@ import { PageTitle, Panel, QueryState } from '@/components/common/Panel'
 import { PromptDialog } from '@/components/common/PromptDialog'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
-import { isLockedPermission, PERMISSION_GROUPS } from '@/domain/permissions'
+import { isLockedPermission, PERMISSION_GROUPS, roleKey } from '@/domain/permissions'
 import { useCreateRole, useRoles, useSetPermission, useUsers } from '@/hooks/useApi'
 import { permissionLabel, roleDescription, roleName } from '@/i18n/labels'
 
@@ -77,7 +77,7 @@ export function RolesPage() {
                           {permissionLabel(t, p.id)}
                         </th>
                         {list.map((r) => {
-                          const locked = isLockedPermission(r.id, p.id)
+                          const locked = isLockedPermission(roleKey(r), p.id)
                           return (
                             <td key={r.id} className="p-3 text-center">
                               <Checkbox

@@ -2,11 +2,12 @@ import json
 import math
 from datetime import datetime
 
+from auth import has_permission, require_permission
 from database import db_session
 from queries.request_queries import RequestQueries
 from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
-from flask import jsonify, request
+from flask import g, jsonify, request
 
 # Errors thrown by p_pr_status_request -> HTTP status
 PROCEDURE_ERRORS = {
@@ -24,9 +25,9 @@ MAX_INT = 2_147_483_647  # SQL Server int
 def _to_request(row):
     data = dict(row)
 
-    # The view returns details as a JSON string (NULL when there are none)
-    details = data.get("details")
-    data["details"] = json.loads(details) if details else []
+    # These two come as a JSON string (NULL when there are none)
+    for field in ("details", "history"):
+        data[field] = json.loads(data[field]) if data[field] else []
 
     for field in ("needed_by", "created_at", "updated_at"):
         if data.get(field) is not None:
@@ -123,15 +124,16 @@ def _save_details(id, details):
             [{"request_id": id, **detail} for detail in details],
         )
 
-def _check_draft_owner(id, user_id):
-    """Only the requester can edit or delete a request, and only while it is a draft."""
-    if not _is_id(user_id):
-        return _error("user_id is required", 400)
+def _visible_user():
+    """Without "view_all" a user only sees their own requests. None means all of them."""
+    return None if has_permission("view_all") else g.user["user_id"]
 
+def _check_draft_owner(id):
+    """Only the requester can edit or delete a request, and only while it is a draft."""
     row = _find(id)
     if row is None:
         return _error("Request not found", 404)
-    if row["user_id"] != user_id or not _exists(RequestQueries.can_create(), {"user_id": user_id}):
+    if row["user_id"] != g.user["user_id"] or not has_permission("create_request"):
         return _error("You don't have permission to change this request", 403)
     if row["status"] != "draft":
         return _error("Only draft requests can be changed", 409)
@@ -139,45 +141,35 @@ def _check_draft_owner(id, user_id):
     return None
 
 def get_requests():
-    rows = db_session.execute(text(RequestQueries.get_all())).mappings().all()
+    rows = db_session.execute(text(RequestQueries.get_all()), {"user_id": _visible_user()}).mappings().all()
     return jsonify([_to_request(row) for row in rows])
 
 def get_request(id):
-    row = db_session.execute(text(RequestQueries.get_by_id()), {"id": id}).mappings().first()
+    row = db_session.execute(text(RequestQueries.get_by_id()), {"id": id, "user_id": _visible_user()}).mappings().first()
 
     if row is None:
         return jsonify({"error": "Request not found"}), 404
 
     return jsonify(_to_request(row))
 
+@require_permission("create_request")
 def create_request():
-    data = _body()
-
-    # TODO: take the user from the session when there is a login
-    user_id = data.get("user_id")
-    if not _is_id(user_id):
-        return _error("user_id is required", 400)
-    if not _exists(RequestQueries.can_create(), {"user_id": user_id}):
-        return _error("You don't have permission to create requests", 403)
-
-    values, details, error = _validate(data)
+    values, details, error = _validate(_body())
     if error:
         return _error(error, 400)
 
-    id = db_session.execute(text(RequestQueries.create()), {**values, "user_id": user_id}).scalar_one()
+    id = db_session.execute(text(RequestQueries.create()), {**values, "user_id": g.user["user_id"]}).scalar_one()
     _save_details(id, details)
     db_session.commit()
 
     return jsonify({"message": "Request created", "request_id": id}), 201
 
 def update_request(id):
-    data = _body()
-
-    denied = _check_draft_owner(id, data.get("user_id"))
+    denied = _check_draft_owner(id)
     if denied:
         return denied
 
-    values, details, error = _validate(data)
+    values, details, error = _validate(_body())
     if error:
         return _error(error, 400)
 
@@ -193,7 +185,7 @@ def update_request(id):
     return jsonify({"message": "Request updated"})
 
 def delete_request(id):
-    denied = _check_draft_owner(id, _body().get("user_id"))
+    denied = _check_draft_owner(id)
     if denied:
         return denied
 
@@ -207,11 +199,8 @@ def delete_request(id):
     return jsonify({"message": "Request deleted"})
 
 def update_request_status(id):
-    data = _body()
-    user_id, status = data.get("user_id"), data.get("status")
+    status = _body().get("status")
 
-    if not _is_id(user_id):
-        return _error("user_id is required", 400)
     if status not in STATUSES:
         return _error(f"status must be one of: {', '.join(STATUSES)}", 400)
     if not _is_id(id):  # too big for the procedure parameter
@@ -221,7 +210,7 @@ def update_request_status(id):
         # The procedure checks the permissions and the allowed changes
         row = db_session.execute(text(RequestQueries.update_status()), {
             "id": id,
-            "user_id": user_id,
+            "user_id": g.user["user_id"],
             "status": status,
         }).mappings().one()
     except DBAPIError as error:

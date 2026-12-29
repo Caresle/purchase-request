@@ -1,5 +1,6 @@
 import type {
   CatalogItem,
+  Department,
   HistoryEntry,
   HistoryEvent,
   LineItem,
@@ -11,6 +12,12 @@ import type {
 } from '../types'
 
 /** Sample data ported from docs/mockups/purchase-request-mockup.html. Times are relative to now. */
+
+export const seedDepartments = (): Department[] =>
+  ['Production', 'Maintenance', 'IT', 'Quality', 'Warehouse', 'Operations'].map((name) => ({
+    id: `d-${name.toLowerCase()}`,
+    name,
+  }))
 
 export const seedVendors = (): Vendor[] => [
   { id: 'v-aceros', name: 'Aceros del Norte', active: true },
@@ -71,6 +78,7 @@ export function seedRequests(now = Date.now()): PurchaseRequest[] {
   const users = seedUsers(now)
   const catalog = seedCatalog()
   const vendors = seedVendors()
+  const departments = seedDepartments()
   const userByName = (n: string) => users.find((u) => u.name === n)!
   const L = (name: string, quantity: number): LineItem => {
     const item = catalog.find((c) => c.name === name)!
@@ -100,6 +108,7 @@ export function seedRequests(now = Date.now()): PurchaseRequest[] {
     const v = vendors.find((x) => x.name === vendor)!
     return {
       id,
+      departmentId: departments.find((d) => d.name === fields.department)!.id,
       requesterId: userByName(requester).id,
       requesterName: requester,
       vendorId: v.id,

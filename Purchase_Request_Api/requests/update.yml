@@ -10,7 +10,6 @@ http:
     type: json
     data: |-
       {
-        "user_id": 9,
         "name": "Welding supplies",
         "department_id": 10,
         "vendor_id": 1,

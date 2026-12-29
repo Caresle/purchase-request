@@ -1,14 +1,11 @@
 import { ZodError } from 'zod'
-import { requestTotal } from '@/domain/money'
 import { can, isLockedPermission, toActor, togglePermission, whoCan, type Actor } from '@/domain/permissions'
 import {
   assertAllowed,
+  canEdit,
   canView,
   completeErp,
   entry,
-  isInInbox,
-  lastActivity,
-  matchesFilter,
   transition,
   WorkflowError,
   type WorkflowContext,
@@ -17,16 +14,7 @@ import type { ApiClient, TokenSource } from '../client'
 import { ApiError } from '../errors'
 import { english, fail } from './fail'
 import { draftRequestSchema, firstIssue, newUserSchema, roleNameSchema, settingsSchema, submitRequestSchema } from '../schemas'
-import {
-  DEPARTMENTS,
-  REQUEST_STATUSES,
-  type DashboardStats,
-  type Permission,
-  type PurchaseRequest,
-  type Role,
-  type StatusFilter,
-  type User,
-} from '../types'
+import type { NewRequestInput, Permission, PurchaseRequest, Role, User } from '../types'
 import { clone, createDb, type MockDb } from './db'
 import { ErpError, MockErp } from './erp/MockErp'
 import { issueToken, verifyToken } from './token'
@@ -47,7 +35,6 @@ export interface MockClient extends ApiClient {
   readonly db: MockDb
 }
 
-const STATUS_FILTERS: StatusFilter[] = ['all', 'draft', 'wait', 'hold', 'rejected', 'sent', 'failed']
 const sleep = (ms: number) => (ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve())
 
 export function createMockClient(opts: MockClientOptions): MockClient {
@@ -136,6 +123,15 @@ export function createMockClient(opts: MockClientOptions): MockClient {
     return `PR-${db.nextRequestNumber++}`
   }
 
+  /** Checks what the form sends and turns it into the fields of a request. */
+  function fieldsOf(input: NewRequestInput, submit: boolean) {
+    const data = (submit ? submitRequestSchema : draftRequestSchema).parse(input)
+    const department = db.departments.find((d) => d.id === data.departmentId)
+    if (!department) throw fail(422, 'validation', 'errors.departmentNotInList')
+    const vendor = data.vendorId ? db.vendors.find((v) => v.id === data.vendorId) : null
+    if (data.vendorId && !vendor) throw fail(422, 'validation', 'errors.vendorNotInList')
+    return { ...data, department: department.name, vendorId: vendor?.id ?? null, vendorName: vendor?.name ?? '—' }
+  }
 
   const client: MockClient = {
     get db() {
@@ -166,55 +162,18 @@ export function createMockClient(opts: MockClientOptions): MockClient {
     },
 
     requests: {
-      list: (q = {}) =>
-        handle(async () => {
-          const actor = await currentActor()
-          const mine = visible(actor)
-          const search = (q.search ?? '').trim().toLowerCase()
-          const status = q.status ?? 'all'
-          const perPage = q.perPage ?? 5
-          const matches = mine
-            .filter((r) => matchesFilter(r, status))
-            .filter(
-              (r) =>
-                !search ||
-                `${r.id} ${r.title} ${r.vendorName} ${r.requesterName}`.toLowerCase().includes(search),
-            )
-            .sort((a, b) => lastActivity(b).localeCompare(lastActivity(a)))
-          const pageCount = Math.max(1, Math.ceil(matches.length / perPage))
-          const page = Math.min(Math.max(1, q.page ?? 1), pageCount)
-          const counts = Object.fromEntries(
-            STATUS_FILTERS.map((f) => [f, mine.filter((r) => matchesFilter(r, f)).length]),
-          ) as Record<StatusFilter, number>
-          return {
-            items: matches.slice((page - 1) * perPage, page * perPage),
-            total: matches.length,
-            page,
-            perPage,
-            pageCount,
-            counts,
-          }
-        }),
+      list: () => handle(async () => visible(await currentActor())),
 
       get: (id) => handle(async () => findRequest(id, await currentActor())),
 
       create: (input, submit) =>
         handle(async () => {
           const actor = await currentActor('create_request')
-          const data = submit ? submitRequestSchema.parse(input) : draftRequestSchema.parse(input)
-          const vendor = data.vendorId ? db.vendors.find((v) => v.id === data.vendorId) : null
-          if (data.vendorId && !vendor) throw fail(422, 'validation', 'errors.vendorNotInList')
           const r: PurchaseRequest = {
             id: nextRequestId(),
-            title: data.title,
-            department: data.department,
+            ...fieldsOf(input, submit),
             requesterId: actor.user.id,
             requesterName: actor.user.name,
-            vendorId: vendor?.id ?? null,
-            vendorName: vendor?.name ?? '—',
-            neededBy: data.neededBy || null,
-            justification: data.justification,
-            lines: data.lines.filter((l) => l.description),
             status: 'draft',
             stage: null,
             poNumber: null,
@@ -226,6 +185,17 @@ export function createMockClient(opts: MockClientOptions): MockClient {
           const submitted = transition(r, 'submit', actor, ctx()).request
           save(submitted)
           return submitted
+        }),
+
+      update: (id, input, submit) =>
+        handle(async () => {
+          const actor = await currentActor()
+          const r = findRequest(id, actor)
+          if (!canEdit(r, actor)) throw fail(403, 'forbidden', 'errors.actionNotAllowed', { id })
+          const next = { ...r, ...fieldsOf(input, submit) }
+          const saved = submit ? transition(next, 'submit', actor, ctx()).request : next
+          save(saved)
+          return saved
         }),
 
       act: (id, action, comment) =>
@@ -257,39 +227,6 @@ export function createMockClient(opts: MockClientOptions): MockClient {
           if (sendToErp) queueErp(request.id)
           return request
         }),
-
-      inbox: () =>
-        handle(async () => {
-          const actor = await currentActor()
-          return db.requests.filter((r) => isInInbox(r, actor))
-        }),
-
-      dashboard: () =>
-        handle(async (): Promise<DashboardStats> => {
-          const actor = await currentActor()
-          const R = visible(actor)
-          const sent = R.filter((r) => r.status === 'sent' || r.status === 'approved')
-          return {
-            waiting: R.filter((r) => r.status === 'submitted' || r.status === 'director').length,
-            onHold: R.filter((r) => r.status === 'hold').length,
-            sentCount: sent.length,
-            sentTotal: sent.reduce((a, r) => a + requestTotal(r), 0),
-            erpIssues: R.filter((r) => r.status === 'failed').length,
-            inboxCount: db.requests.filter((r) => isInInbox(r, actor)).length,
-            byStatus: REQUEST_STATUSES.map((status) => ({ status, count: R.filter((r) => r.status === status).length })).filter(
-              (x) => x.count > 0,
-            ),
-            spendingByDepartment: DEPARTMENTS.map((department) => ({
-              department,
-              total: sent.filter((r) => r.department === department).reduce((a, r) => a + requestTotal(r), 0),
-            }))
-              .filter((x) => x.total > 0)
-              .sort((a, b) => b.total - a.total),
-            recentActivity: R.flatMap((r) => r.history.map((h) => ({ ...h, requestId: r.id })))
-              .sort((a, b) => b.at.localeCompare(a.at))
-              .slice(0, 7),
-          }
-        }),
     },
 
     users: {
@@ -306,12 +243,13 @@ export function createMockClient(opts: MockClientOptions): MockClient {
       create: (input) =>
         handle(async () => {
           await currentActor('manage_users')
-          const data = newUserSchema.parse(input)
+          // Mock mode: any password works, so it is not saved
+          const { password: _password, ...data } = newUserSchema.parse(input)
           if (db.users.some((u) => u.email.toLowerCase() === data.email)) {
             throw fail(409, 'conflict', 'errors.emailTaken')
           }
           if (!db.roles.some((r) => r.id === data.roleId)) throw fail(422, 'validation', 'errors.roleRequired')
-          const user: User = { id: `u${db.nextUserNumber++}`, ...data, active: true, lastSignInAt: null }
+          const user: User = { id: `u${db.nextUserNumber++}`, ...data, department: null, active: true, lastSignInAt: null }
           db.users = [...db.users, user]
           return user
         }),
@@ -327,6 +265,22 @@ export function createMockClient(opts: MockClientOptions): MockClient {
           const actor = await currentActor('manage_users')
           if (userId === actor.user.id) throw fail(409, 'conflict', 'errors.selfDeactivate')
           return updateUser(userId, { active })
+        }),
+    },
+
+    departments: {
+      list: () =>
+        handle(async () => {
+          await currentActor()
+          return db.departments
+        }),
+    },
+
+    vendors: {
+      list: () =>
+        handle(async () => {
+          await currentActor()
+          return erp.list_vendors()
         }),
     },
 
@@ -383,11 +337,6 @@ export function createMockClient(opts: MockClientOptions): MockClient {
     },
 
     erp: {
-      vendors: () =>
-        handle(async () => {
-          await currentActor()
-          return erp.list_vendors()
-        }),
       items: () =>
         handle(async () => {
           await currentActor()

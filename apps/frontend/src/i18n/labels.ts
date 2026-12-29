@@ -1,26 +1,43 @@
 import type { TFunction } from 'i18next'
 import type { ApiError } from '@/api/errors'
-import type { Department, HistoryEntry, Permission, Role } from '@/api/types'
+import type { HistoryEntry, Permission, Role } from '@/api/types'
+import { roleKey } from '@/domain/permissions'
 import i18n from '.'
 
 const BUILT_IN_ROLES = ['requester', 'manager', 'director', 'admin'] as const
 type BuiltInRole = (typeof BUILT_IN_ROLES)[number]
-const isBuiltIn = (id: string): id is BuiltInRole => (BUILT_IN_ROLES as readonly string[]).includes(id)
+const builtInRole = (role: Pick<Role, 'name'>) => BUILT_IN_ROLES.find((r): r is BuiltInRole => r === roleKey(role))
 
 /** Built-in roles are translated; custom roles show the name the admin typed. */
-export const roleName = (t: TFunction, role: Pick<Role, 'id' | 'name'> | null | undefined) =>
-  !role ? t('nav.noRole') : isBuiltIn(role.id) ? t(`roles.builtIn.${role.id}.name`) : role.name
+export function roleName(t: TFunction, role: Pick<Role, 'name'> | null | undefined) {
+  if (!role) return t('nav.noRole')
+  const key = builtInRole(role)
+  return key ? t(`roles.builtIn.${key}.name`) : role.name
+}
 
-export const roleDescription = (t: TFunction, role: Pick<Role, 'id' | 'description'>) =>
-  isBuiltIn(role.id) ? t(`roles.builtIn.${role.id}.description`) : role.description || t('roles.customDescription')
+export function roleDescription(t: TFunction, role: Pick<Role, 'name' | 'description'>) {
+  const key = builtInRole(role)
+  return key ? t(`roles.builtIn.${key}.description`) : role.description || t('roles.customDescription')
+}
 
-export const departmentName = (t: TFunction, d: Department) => t(`departments.${d}`)
+/** The known departments are translated; one added later to the database shows its name. */
+export function departmentName(t: TFunction, name: string | null): string {
+  if (!name) return '—'
+  const key = `departments.${name}`
+  return i18n.exists(key) ? (t(key as never) as string) : name
+}
 
 export const permissionLabel = (t: TFunction, p: Permission) => t(`permissions.labels.${p}`)
 
-/** "System" entries come from the server with that English name. */
+/**
+ * "System" entries come from the mock with that English name. Empty when nobody knows who it was,
+ * see joinParts.
+ */
 export const actorName = (t: TFunction, e: Pick<HistoryEntry, 'actorId' | 'actorName'>) =>
-  e.actorId ? e.actorName : t('history.system')
+  e.actorId || !e.actorName ? e.actorName : t('history.system')
+
+/** "Ana · Submitted", or only "Submitted" when the name is empty. */
+export const joinParts = (...parts: string[]) => parts.filter(Boolean).join(' · ')
 
 export const historyEvent = (t: TFunction, e: Pick<HistoryEntry, 'event'>) => t(`history.events.${e.event}`)
 

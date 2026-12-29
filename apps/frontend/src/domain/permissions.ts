@@ -16,6 +16,9 @@ export const PERMISSION_GROUPS: { id: Permission; group: PermissionGroup }[] = [
 
 export const ADMIN_ROLE_ID = 'admin'
 
+/** Built-in roles are known by name: the ids are numbers in the database. */
+export const roleKey = (role: Pick<Role, 'name'>) => role.name.toLowerCase()
+
 /** Admin always keeps manage_roles, so nobody can lock everyone out of the system. */
 export const isLockedPermission = (roleId: string, permission: Permission) =>
   roleId === ADMIN_ROLE_ID && permission === 'manage_roles'

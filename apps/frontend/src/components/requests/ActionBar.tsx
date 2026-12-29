@@ -1,11 +1,12 @@
-import { Check, Copy, Pause, Play, RefreshCw, Reply, Send, Trash2, X, type LucideIcon } from 'lucide-react'
+import { Check, Copy, Pause, Pencil, Play, RefreshCw, Reply, Send, Trash2, X, type LucideIcon } from 'lucide-react'
 import { useState, type ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
+import { isMock } from '@/api'
 import type { PurchaseRequest, RequestAction } from '@/api/types'
 import { PromptDialog, type PromptConfig } from '@/components/common/PromptDialog'
 import { Button } from '@/components/ui/button'
-import { availableActions } from '@/domain/workflow'
+import { availableActions, canEdit } from '@/domain/workflow'
 import { useActor } from '@/hooks/useActor'
 import { useRequestAction } from '@/hooks/useApi'
 
@@ -24,7 +25,9 @@ const BUTTON: Record<RequestAction, { icon: LucideIcon; variant: Variant }> = {
   retry: { icon: RefreshCw, variant: 'default' },
 }
 
-const needsComment = (a: RequestAction): a is PromptAction => a === 'reject' || a === 'hold' || a === 'answer'
+/** The API has nowhere to save the comment, so there it is not asked: it would be lost. */
+const needsComment = (a: RequestAction): a is PromptAction =>
+  isMock && (a === 'reject' || a === 'hold' || a === 'answer')
 
 /** The buttons the signed-in user may use on a request. Renders nothing when there are none. */
 export function ActionBar({ request, className }: { request: PurchaseRequest; className?: string }) {
@@ -66,6 +69,14 @@ export function ActionBar({ request, className }: { request: PurchaseRequest; cl
           </Button>
         )
       })}
+      {actor && canEdit(request, actor) && (
+        <Button asChild variant="outline">
+          <Link to={`/requests/${request.id}/edit`}>
+            <Pencil />
+            {t('actions.edit')}
+          </Link>
+        </Button>
+      )}
       <PromptDialog
         config={asking ? prompt(asking) : null}
         pending={mutation.isPending}

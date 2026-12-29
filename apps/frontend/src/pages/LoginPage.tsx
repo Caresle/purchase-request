@@ -2,16 +2,23 @@ import { LogIn } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation, useNavigate } from 'react-router'
+import { isMock } from '@/api'
+import { loginSchema } from '@/api/schemas'
+import { FormAlert } from '@/components/common/FormAlert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Chip } from '@/components/requests/StatusChip'
 import { LanguageToggle } from '@/components/layout/LanguageToggle'
 import { ThemeToggle } from '@/components/layout/ThemeToggle'
 import { useDemoAccounts, useLogin } from '@/hooks/useApi'
-import { roleName, translateError } from '@/i18n/labels'
+import { useFormErrors } from '@/hooks/useFormErrors'
+import { roleName } from '@/i18n/labels'
 import { initials } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useSessionStore } from '@/stores/session'
+
+// The mock accepts any password, even an empty one
+const formSchema = isMock ? loginSchema.pick({ email: true }) : loginSchema
 
 const STEPS = ['request', 'approve', 'po'] as const
 
@@ -23,6 +30,7 @@ export function LoginPage() {
   const [password, setPassword] = useState('')
   const login = useLogin()
   const demo = useDemoAccounts()
+  const { errors, invalid, showIssues, showError, clear } = useFormErrors()
   const navigate = useNavigate()
   const from = (useLocation().state as { from?: string } | null)?.from ?? '/'
 
@@ -30,11 +38,17 @@ export function LoginPage() {
 
   const signIn = (address: string) => {
     setEmail(address)
-    login.mutate({ email: address, password }, { onSuccess: () => navigate(from, { replace: true }) })
+    clear()
+    login.mutate(
+      { email: address, password },
+      { onSuccess: () => navigate(from, { replace: true }), onError: showError },
+    )
   }
   const onSubmit = (e: FormEvent) => {
     e.preventDefault()
-    signIn(email)
+    const parsed = formSchema.safeParse({ email: email.trim(), password })
+    if (!parsed.success) return showIssues(parsed.error)
+    signIn(email.trim())
   }
 
   return (
@@ -82,6 +96,7 @@ export function LoginPage() {
                 autoComplete="username"
                 placeholder="name@company.example"
                 value={email}
+                aria-invalid={invalid('email')}
                 onChange={(e) => setEmail(e.target.value)}
               />
             </label>
@@ -90,16 +105,13 @@ export function LoginPage() {
               <Input
                 type="password"
                 autoComplete="current-password"
-                placeholder={t('login.passwordPlaceholder')}
+                placeholder={isMock ? t('login.passwordPlaceholder') : undefined}
                 value={password}
+                aria-invalid={invalid('password')}
                 onChange={(e) => setPassword(e.target.value)}
               />
             </label>
-            {login.isError && (
-              <p role="alert" className="text-sm text-bad-foreground">
-                {translateError(login.error, t)}
-              </p>
-            )}
+            <FormAlert errors={errors} />
             <Button type="submit" className="w-full" disabled={login.isPending}>
               <LogIn />
               {t('login.submit')}
@@ -107,36 +119,38 @@ export function LoginPage() {
             <p className="text-center text-sm text-muted-foreground">{t('login.forgot')}</p>
           </form>
 
-          <div className="mt-8 border-t pt-5">
-            <h3 className="text-lg font-semibold">{t('login.demoTitle')}</h3>
-            <p className="mb-3 text-sm text-muted-foreground">{t('login.demoText')}</p>
-            <div className="grid gap-2">
-              {demo.data?.map(({ user, roleName: name }) => (
-                <button
-                  key={user.id}
-                  type="button"
-                  onClick={() => signIn(user.email)}
-                  disabled={login.isPending}
-                  className={cn(
-                    'flex items-center gap-3 rounded-xl border bg-card p-2.5 text-left shadow-sm transition-colors hover:bg-muted',
-                    !user.active && 'opacity-60',
-                  )}
-                >
-                  <span className="grid size-10 shrink-0 place-items-center rounded-full bg-muted font-semibold text-primary">
-                    {initials(user.name)}
-                  </span>
-                  <span className="flex-1">
-                    <b>{user.name}</b> <span className="text-sm text-muted-foreground">
-                      · {roleName(t, name ? { id: user.roleId, name } : null)}
+          {!!demo.data?.length && (
+            <div className="mt-8 border-t pt-5">
+              <h3 className="text-lg font-semibold">{t('login.demoTitle')}</h3>
+              <p className="mb-3 text-sm text-muted-foreground">{t('login.demoText')}</p>
+              <div className="grid gap-2">
+                {demo.data.map(({ user, roleName: name }) => (
+                  <button
+                    key={user.id}
+                    type="button"
+                    onClick={() => signIn(user.email)}
+                    disabled={login.isPending}
+                    className={cn(
+                      'flex items-center gap-3 rounded-xl border bg-card p-2.5 text-left shadow-sm transition-colors hover:bg-muted',
+                      !user.active && 'opacity-60',
+                    )}
+                  >
+                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-muted font-semibold text-primary">
+                      {initials(user.name)}
                     </span>
-                    <br />
-                    <span className="text-[13px] text-muted-foreground">{user.email}</span>
-                  </span>
-                  {!user.active && <Chip className="bg-draft text-draft-foreground">{t('login.inactive')}</Chip>}
-                </button>
-              ))}
+                    <span className="flex-1">
+                      <b>{user.name}</b> <span className="text-sm text-muted-foreground">
+                        · {roleName(t, name ? { name } : null)}
+                      </span>
+                      <br />
+                      <span className="text-[13px] text-muted-foreground">{user.email}</span>
+                    </span>
+                    {!user.active && <Chip className="bg-draft text-draft-foreground">{t('login.inactive')}</Chip>}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </section>
     </div>

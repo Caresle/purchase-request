@@ -80,7 +80,8 @@ export function AppShell() {
               <span className="text-sm font-medium">{actor.user.name}</span>
               <br />
               <span className="text-[13px] text-muted-foreground">
-                {roleName(t, role)} · {departmentName(t, actor.user.department)}
+                {roleName(t, role)}
+                {actor.user.department && ` · ${departmentName(t, actor.user.department)}`}
               </span>
             </span>
             <LanguageToggle />
