@@ -35,6 +35,11 @@ def get_users():
     rows = db_session.execute(text(UserQueries.get_all())).mappings().all()
     return jsonify([to_user(row) for row in rows])
 
+def get_who_can():
+    """Names of the users with a permission. For everyone, so it has no emails or ids."""
+    rows = db_session.execute(text(UserQueries.get_who_can()), {"permission": request.args.get("permission")})
+    return jsonify(list(rows.scalars()))
+
 @require_permission("manage_users")
 def get_user(id):
     row = db_session.execute(text(UserQueries.get_by_id()), {"id": id}).mappings().first()
@@ -56,12 +61,12 @@ def create_user():
         return jsonify({"error": "Role not found"}), 400
 
     try:
-        db_session.execute(text(UserQueries.create()), {
+        id = db_session.execute(text(UserQueries.create()), {
             "username": data["username"],
             "password": generate_password_hash(data["password"]),
             "email": data["email"],
             "role_id": data["role_id"],
-        })
+        }).scalar_one()
         db_session.commit()
     except IntegrityError as error:
         db_session.rollback()
@@ -69,7 +74,7 @@ def create_user():
             raise
         return jsonify({"error": "Email already in use"}), 409
 
-    return jsonify({"message": "User created"}), 201
+    return jsonify({"message": "User created", "user_id": id}), 201
 
 @require_permission("manage_users")
 def update_user(id):

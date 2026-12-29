@@ -30,6 +30,21 @@ class UserQueries:
         """
 
     @staticmethod
+    def get_who_can():
+        # params: :permission (text_key)
+        return """
+            select u.username
+            from tbl_pr_users u
+            join tbl_pr_roles r on r.role_id = u.role_id
+            join tbl_pr_permission_roles pr on pr.role_id = r.role_id
+            join tbl_pr_permissions p on p.permission_id = pr.permission_id
+            where u.is_active <> 0
+                and r.is_active <> 0
+                and p.text_key = :permission
+            order by u.username
+        """
+
+    @staticmethod
     def role_exists():
         # params: :role_id (try_cast gives NULL, so no match, when it is not a number)
         return """
@@ -43,7 +58,8 @@ class UserQueries:
         # params: :username, :password (already hashed), :email, :role_id
         return """
             insert into tbl_pr_users (username, password, email, role_id)
-            values (:username, :password, :email, :role_id)
+            values (:username, :password, :email, :role_id);
+            select cast(scope_identity() as int);
         """
 
     @staticmethod
