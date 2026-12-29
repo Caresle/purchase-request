@@ -3,3 +3,12 @@ variables:
   - secret: true
     name: API_URL
     description: FULL URL
+  - secret: true
+    name: EMAIL
+    description: User for auth/login
+  - secret: true
+    name: PASSWORD
+    description: Password for auth/login
+  - secret: true
+    name: TOKEN
+    description: Filled in by auth/login

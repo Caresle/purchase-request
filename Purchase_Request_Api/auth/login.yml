@@ -1,0 +1,29 @@
+info:
+  name: login
+  type: http
+  seq: 1
+
+http:
+  method: POST
+  url: "{{API_URL}}/auth/login"
+  body:
+    type: json
+    data: |-
+      {
+        "email": "{{EMAIL}}",
+        "password": "{{PASSWORD}}"
+      }
+
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        // The other requests send this token
+        if (res.status === 200) bru.setEnvVar("TOKEN", res.body.token)
+
+settings:
+  encodeUrl: true
+  timeout: 0
+  followRedirects: true
+  maxRedirects: 5
+  forwardAuthorizationHeader: false

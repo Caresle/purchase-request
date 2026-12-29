@@ -6,12 +6,6 @@ info:
 http:
   method: DELETE
   url: "{{API_URL}}/requests/1"
-  body:
-    type: json
-    data: |-
-      {
-        "user_id": 9
-      }
   auth: inherit
 
 settings:

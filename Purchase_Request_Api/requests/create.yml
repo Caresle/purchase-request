@@ -5,12 +5,11 @@ info:
 
 http:
   method: POST
-  url: "{{API_URL}}/requests"
+  url: "{{API_URL}}/requests/"
   body:
     type: json
     data: |-
       {
-        "user_id": 9,
         "name": "Welding supplies",
         "department_id": 10,
         "vendor_id": 1,

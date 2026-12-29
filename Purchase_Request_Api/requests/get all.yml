@@ -5,7 +5,7 @@ info:
 
 http:
   method: GET
-  url: "{{API_URL}}/requests"
+  url: "{{API_URL}}/requests/"
   auth: inherit
 
 settings:

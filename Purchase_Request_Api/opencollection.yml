@@ -2,6 +2,11 @@ opencollection: 1.0.0
 
 info:
   name: Purchase Request Api
+
+request:
+  auth:
+    type: bearer
+    token: "{{TOKEN}}"
 bundled: false
 extensions:
   bruno:
