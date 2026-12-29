@@ -114,3 +114,10 @@ describe('users', () => {
     expect(await error(api.users.setActive('9', true))).toMatchObject({ code: 'not_available' })
   })
 })
+
+describe('departments', () => {
+  it('lists them with text ids', async () => {
+    replies['GET /departments/'] = [200, [{ department_id: 10, name: 'Production', is_active: true }]]
+    expect(await api.departments.list()).toEqual([{ id: '10', name: 'Production' }])
+  })
+})

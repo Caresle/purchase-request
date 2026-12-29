@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { DEPARTMENTS } from './types'
 
 /** Size of the text columns in the database. */
 const MAX_TEXT = 255
@@ -16,10 +15,10 @@ export const lineItemSchema = z.object({
   unitPrice: z.number().min(0),
 })
 
-/** Saving a draft only needs a title. */
+/** Saving a draft only needs a title and a department. */
 export const draftRequestSchema = z.object({
   title: z.string().trim().min(1, 'validation.title'),
-  department: z.enum(DEPARTMENTS),
+  departmentId: z.string('validation.department').min(1, 'validation.department'),
   vendorId: z.string().nullable(),
   neededBy: z.string().nullable(),
   justification: z.string().trim(),

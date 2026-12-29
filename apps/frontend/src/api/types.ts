@@ -15,15 +15,10 @@ export const PERMISSIONS = [
 ] as const
 export type Permission = (typeof PERMISSIONS)[number]
 
-export const DEPARTMENTS = [
-  'Production',
-  'Maintenance',
-  'IT',
-  'Quality',
-  'Warehouse',
-  'Operations',
-] as const
-export type Department = (typeof DEPARTMENTS)[number]
+export interface Department {
+  id: string
+  name: string
+}
 
 export const REQUEST_STATUSES = [
   'draft',
@@ -51,7 +46,8 @@ export interface User {
   id: string
   name: string
   email: string
-  department: Department | null
+  /** Name of the department. */
+  department: string | null
   roleId: string
   active: boolean
   lastSignInAt: string | null
@@ -97,7 +93,9 @@ export interface HistoryEntry {
 export interface PurchaseRequest {
   id: string
   title: string
-  department: Department
+  departmentId: string | null
+  /** Name of the department. */
+  department: string | null
   requesterId: string
   requesterName: string
   vendorId: string | null
@@ -157,7 +155,7 @@ export interface Page<T> {
 
 export interface NewRequestInput {
   title: string
-  department: Department
+  departmentId: string | null
   vendorId: string | null
   neededBy: string | null
   justification: string
@@ -183,7 +181,7 @@ export interface DashboardStats {
   erpIssues: number
   inboxCount: number
   byStatus: { status: RequestStatus; count: number }[]
-  spendingByDepartment: { department: Department; total: number }[]
+  spendingByDepartment: { department: string | null; total: number }[]
   recentActivity: ActivityEntry[]
 }
 

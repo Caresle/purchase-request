@@ -29,6 +29,7 @@ export const qk = {
   allUsers: ['users'] as const,
   whoCan: (p: Permission) => ['users', 'who-can', p] as const,
   users: ['users', 'list'] as const,
+  departments: ['departments'] as const,
   roles: ['roles'] as const,
   settings: ['settings'] as const,
   vendors: ['erp', 'vendors'] as const,
@@ -154,6 +155,11 @@ export function useCreateRequest() {
     },
   })
 }
+
+// ---- Departments --------------------------------------------------------------
+
+export const useDepartments = () =>
+  useQuery({ queryKey: qk.departments, queryFn: api.departments.list, staleTime: 5 * 60_000 })
 
 // ---- ERP catalog --------------------------------------------------------------
 

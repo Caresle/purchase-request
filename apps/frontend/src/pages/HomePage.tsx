@@ -98,7 +98,7 @@ export function HomePage() {
                 {d.spendingByDepartment.length ? (
                   <ul>
                     {d.spendingByDepartment.map(({ department, total }) => (
-                      <li key={department} className="py-1.5">
+                      <li key={department ?? ''} className="py-1.5">
                         <div className="flex justify-between text-sm">
                           <span>{departmentName(t, department)}</span>
                           <b>{formatMXN(total)}</b>

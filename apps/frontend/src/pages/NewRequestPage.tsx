@@ -3,7 +3,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { draftRequestSchema, firstIssue, submitRequestSchema } from '@/api/schemas'
-import { DEPARTMENTS, type Department, type LineItem, type NewRequestInput } from '@/api/types'
+import type { LineItem, NewRequestInput } from '@/api/types'
 import { IconButton } from '@/components/common/IconButton'
 import { PageTitle, Panel } from '@/components/common/Panel'
 import { Chip } from '@/components/requests/StatusChip'
@@ -14,13 +14,13 @@ import { Textarea } from '@/components/ui/textarea'
 import { formatMXN, lineSubtotal, requestTotal } from '@/domain/money'
 import { needsDirector } from '@/domain/workflow'
 import { useActor } from '@/hooks/useActor'
-import { useCatalog, useCreateRequest, useSettings, useVendors } from '@/hooks/useApi'
+import { useCatalog, useCreateRequest, useDepartments, useSettings, useVendors } from '@/hooks/useApi'
 import { departmentName, translateError } from '@/i18n/labels'
 
 const blankLine = (): LineItem => ({ itemId: null, description: '', quantity: 1, unitPrice: 0 })
-const blankForm = (department: Department): NewRequestInput => ({
+const blankForm = (): NewRequestInput => ({
   title: '',
-  department,
+  departmentId: null,
   vendorId: null,
   neededBy: null,
   justification: '',
@@ -40,14 +40,19 @@ export function NewRequestPage() {
   const { t } = useTranslation()
   const actor = useActor()!
   const navigate = useNavigate()
+  const departments = useDepartments()
   const vendors = useVendors()
   const catalog = useCatalog()
   const settings = useSettings()
   const create = useCreateRequest()
   const listId = useId()
-  const [form, setForm] = useState<NewRequestInput>(() => blankForm(actor.user.department ?? 'Production'))
+  const [form, setForm] = useState<NewRequestInput>(blankForm)
   // A validation key or an API error; translated when rendered, so it follows a language switch.
   const [error, setError] = useState<unknown>(null)
+
+  // Until one is chosen, the department of the user, when they have one
+  const departmentId =
+    form.departmentId ?? departments.data?.find((d) => d.name === actor.user.department)?.id ?? null
 
   const limit = settings.data?.approvalLimit ?? 50_000
   const total = requestTotal(form)
@@ -62,11 +67,11 @@ export function NewRequestPage() {
   }
 
   const save = (submit: boolean) => {
-    const parsed = (submit ? submitRequestSchema : draftRequestSchema).safeParse(form)
+    const parsed = (submit ? submitRequestSchema : draftRequestSchema).safeParse({ ...form, departmentId })
     if (!parsed.success) return setError(firstIssue(parsed.error))
     setError(null)
     create.mutate(
-      { input: form, submit },
+      { input: { ...form, departmentId }, submit },
       {
         onSuccess: (r) => navigate(`/requests/${r.id}`),
         onError: (e) => setError(e),
@@ -91,14 +96,16 @@ export function NewRequestPage() {
             <span id="dept-label" className="text-sm text-muted-foreground">
               {t('common.department')}
             </span>
-            <Select value={form.department} onValueChange={(v) => set('department', v as Department)}>
+            <Select value={departmentId ?? ''} onValueChange={(v) => set('departmentId', v || null)}>
               <SelectTrigger className="w-full" aria-labelledby="dept-label">
-                <SelectValue />
+                <SelectValue
+                  placeholder={t(departments.isPending ? 'newRequest.loadingDepartments' : 'newRequest.chooseDepartment')}
+                />
               </SelectTrigger>
               <SelectContent>
-                {DEPARTMENTS.map((d) => (
-                  <SelectItem key={d} value={d}>
-                    {departmentName(t, d)}
+                {departments.data?.map((d) => (
+                  <SelectItem key={d.id} value={d.id}>
+                    {departmentName(t, d.name)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -224,7 +231,7 @@ export function NewRequestPage() {
             type="button"
             variant="outline"
             onClick={() => {
-              setForm(blankForm(actor.user.department ?? 'Production'))
+              setForm(blankForm())
               setError(null)
             }}
           >

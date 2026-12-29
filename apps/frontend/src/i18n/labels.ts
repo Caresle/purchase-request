@@ -1,6 +1,6 @@
 import type { TFunction } from 'i18next'
 import type { ApiError } from '@/api/errors'
-import type { Department, HistoryEntry, Permission, Role } from '@/api/types'
+import type { HistoryEntry, Permission, Role } from '@/api/types'
 import { roleKey } from '@/domain/permissions'
 import i18n from '.'
 
@@ -20,7 +20,12 @@ export function roleDescription(t: TFunction, role: Pick<Role, 'name' | 'descrip
   return key ? t(`roles.builtIn.${key}.description`) : role.description || t('roles.customDescription')
 }
 
-export const departmentName = (t: TFunction, d: Department | null) => (d ? t(`departments.${d}`) : '—')
+/** The known departments are translated; one added later to the database shows its name. */
+export function departmentName(t: TFunction, name: string | null): string {
+  if (!name) return '—'
+  const key = `departments.${name}`
+  return i18n.exists(key) ? (t(key as never) as string) : name
+}
 
 export const permissionLabel = (t: TFunction, p: Permission) => t(`permissions.labels.${p}`)
 

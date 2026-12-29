@@ -41,6 +41,7 @@ export function request(extra: Partial<PurchaseRequest> = {}): PurchaseRequest {
   return {
     id: 'PR-1',
     title: 'Gloves',
+    departmentId: 'd-production',
     department: 'Production',
     requesterId: ana.id,
     requesterName: ana.name,

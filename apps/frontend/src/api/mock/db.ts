@@ -1,5 +1,5 @@
-import type { CatalogItem, PurchaseRequest, Role, Settings, User, Vendor } from '../types'
-import { seedCatalog, seedRequests, seedRoles, seedSettings, seedUsers, seedVendors } from './seed'
+import type { CatalogItem, Department, PurchaseRequest, Role, Settings, User, Vendor } from '../types'
+import { seedCatalog, seedDepartments, seedRequests, seedRoles, seedSettings, seedUsers, seedVendors } from './seed'
 
 /** In-memory state of the mock backend. Lost on page reload, like a dev database. */
 export interface MockDb {
@@ -7,6 +7,7 @@ export interface MockDb {
   roles: Role[]
   requests: PurchaseRequest[]
   settings: Settings
+  departments: Department[]
   vendors: Vendor[]
   catalog: CatalogItem[]
   nextRequestNumber: number
@@ -20,6 +21,7 @@ export function createDb(now = Date.now()): MockDb {
     roles: seedRoles(),
     requests: seedRequests(now),
     settings: seedSettings(),
+    departments: seedDepartments(),
     vendors: seedVendors(),
     catalog: seedCatalog(),
     nextRequestNumber: 1049,

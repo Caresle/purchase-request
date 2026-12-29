@@ -10,6 +10,7 @@ export interface ErrorBody {
 const MESSAGES: Record<string, string> = {
   'Wrong email or password': 'errors.wrongCredentials',
   'Email already in use': 'errors.emailTaken',
+  'Department not found': 'errors.departmentNotInList',
   'Role not found': 'errors.roleNotFound',
   'User not found': 'errors.userNotFound',
 }

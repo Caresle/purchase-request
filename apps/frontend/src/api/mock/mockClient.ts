@@ -1,6 +1,7 @@
 import { ZodError } from 'zod'
 import { requestTotal } from '@/domain/money'
 import { can, isLockedPermission, toActor, togglePermission, whoCan, type Actor } from '@/domain/permissions'
+import { spendingByDepartment } from '@/domain/reports'
 import {
   assertAllowed,
   canView,
@@ -18,7 +19,6 @@ import { ApiError } from '../errors'
 import { english, fail } from './fail'
 import { draftRequestSchema, firstIssue, newUserSchema, roleNameSchema, settingsSchema, submitRequestSchema } from '../schemas'
 import {
-  DEPARTMENTS,
   REQUEST_STATUSES,
   type DashboardStats,
   type Permission,
@@ -204,10 +204,13 @@ export function createMockClient(opts: MockClientOptions): MockClient {
           const data = submit ? submitRequestSchema.parse(input) : draftRequestSchema.parse(input)
           const vendor = data.vendorId ? db.vendors.find((v) => v.id === data.vendorId) : null
           if (data.vendorId && !vendor) throw fail(422, 'validation', 'errors.vendorNotInList')
+          const department = db.departments.find((d) => d.id === data.departmentId)
+          if (!department) throw fail(422, 'validation', 'errors.departmentNotInList')
           const r: PurchaseRequest = {
             id: nextRequestId(),
             title: data.title,
-            department: data.department,
+            departmentId: department.id,
+            department: department.name,
             requesterId: actor.user.id,
             requesterName: actor.user.name,
             vendorId: vendor?.id ?? null,
@@ -279,12 +282,7 @@ export function createMockClient(opts: MockClientOptions): MockClient {
             byStatus: REQUEST_STATUSES.map((status) => ({ status, count: R.filter((r) => r.status === status).length })).filter(
               (x) => x.count > 0,
             ),
-            spendingByDepartment: DEPARTMENTS.map((department) => ({
-              department,
-              total: sent.filter((r) => r.department === department).reduce((a, r) => a + requestTotal(r), 0),
-            }))
-              .filter((x) => x.total > 0)
-              .sort((a, b) => b.total - a.total),
+            spendingByDepartment: spendingByDepartment(sent),
             recentActivity: R.flatMap((r) => r.history.map((h) => ({ ...h, requestId: r.id })))
               .sort((a, b) => b.at.localeCompare(a.at))
               .slice(0, 7),
@@ -328,6 +326,14 @@ export function createMockClient(opts: MockClientOptions): MockClient {
           const actor = await currentActor('manage_users')
           if (userId === actor.user.id) throw fail(409, 'conflict', 'errors.selfDeactivate')
           return updateUser(userId, { active })
+        }),
+    },
+
+    departments: {
+      list: () =>
+        handle(async () => {
+          await currentActor()
+          return db.departments
         }),
     },
 

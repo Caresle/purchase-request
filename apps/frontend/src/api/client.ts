@@ -1,6 +1,7 @@
 import type {
   CatalogItem,
   DashboardStats,
+  Department,
   NewRequestInput,
   NewUserInput,
   Page,
@@ -49,6 +50,10 @@ export interface ApiClient {
     create(input: NewUserInput): Promise<User>
     setRole(userId: string, roleId: string): Promise<User>
     setActive(userId: string, active: boolean): Promise<User>
+  }
+  departments: {
+    /** The active ones. */
+    list(): Promise<Department[]>
   }
   roles: {
     list(): Promise<Role[]>

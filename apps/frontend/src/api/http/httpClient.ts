@@ -1,7 +1,15 @@
 import axios, { type AxiosInstance } from 'axios'
 import type { ApiClient, TokenSource } from '../client'
 import { notAvailable, toApiError } from './errors'
-import { toRole, toSession, toUser, type RoleRow, type UserRow } from './mappers'
+import {
+  toDepartment,
+  toRole,
+  toSession,
+  toUser,
+  type DepartmentRow,
+  type RoleRow,
+  type UserRow,
+} from './mappers'
 
 /** Talks to the Flask API in apps/api. */
 export function createHttpClient(baseURL: string, getToken: TokenSource): ApiClient {
@@ -66,6 +74,9 @@ export function createHttpClient(baseURL: string, getToken: TokenSource): ApiCli
         await del(`/users/${id}`)
         return { ...user, active }
       },
+    },
+    departments: {
+      list: async () => (await get<DepartmentRow[]>('/departments/')).map(toDepartment),
     },
     roles: {
       list: async () => (await get<RoleRow[]>('/roles/')).map(toRole),

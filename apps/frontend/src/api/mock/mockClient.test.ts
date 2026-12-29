@@ -18,7 +18,7 @@ const SOFIA = 'sofia.herrera@company.example'
 
 const draft = (extra: Partial<NewRequestInput> = {}): NewRequestInput => ({
   title: 'Safety gloves',
-  department: 'Production',
+  departmentId: 'd-production',
   vendorId: 'v-omega',
   neededBy: null,
   justification: '',
@@ -121,6 +121,8 @@ describe('create', () => {
   it('validates a submission: vendor and priced items are required', async () => {
     await signIn(ANA)
     await rejects(api.requests.create(draft({ title: ' ' }), false), 422)
+    await rejects(api.requests.create(draft({ departmentId: null }), false), 422)
+    await rejects(api.requests.create(draft({ departmentId: 'nope' }), false), 422)
     await rejects(api.requests.create(draft({ vendorId: null }), true), 422)
     await rejects(
       api.requests.create(draft({ lines: [{ itemId: null, description: 'x', quantity: 1, unitPrice: 0 }] }), true),
@@ -128,7 +130,7 @@ describe('create', () => {
     )
   })
 
-  it('saves a draft with just a title', async () => {
+  it('saves a draft with just a title and a department', async () => {
     await signIn(ANA)
     const r = await api.requests.create(draft({ vendorId: null, lines: [] }), false)
     expect(r).toMatchObject({ id: 'PR-1049', status: 'draft', vendorName: '—' })
