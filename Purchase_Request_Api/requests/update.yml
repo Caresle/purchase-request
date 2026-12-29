@@ -10,7 +10,15 @@ http:
     type: json
     data: |-
       {
-        "name": "example"
+        "user_id": 9,
+        "name": "Welding supplies",
+        "department_id": 10,
+        "vendor_id": 1,
+        "description": "Line 2 runs out of wire",
+        "needed_by": "2027-01-15",
+        "details": [
+          { "item_name": "Welding wire", "qty": 10, "unit_price": 45.5 }
+        ]
       }
   auth: inherit
 
